@@ -118,9 +118,7 @@ def train(config, *, train_dataset=None, dev_dataset=None, resume=None):
     start_epoch, best_eer, bad_epochs = 0, float("inf"), 0
     if resume:
         model, restored = load_detector(resume, device)
-        if (restored["model_id"] != config["model_id"]
-                or restored["model_kwargs"] != model_kwargs
-                or restored["config"] != config):
+        if (restored["model_id"] != config["model_id"] or restored["config"] != config):
             raise ValueError("Resume requires the original model and training configuration.")
         start_epoch = restored["epoch"] + 1
         best_eer, bad_epochs = restored["best_dev_eer_pct"], restored["bad_epochs"]
@@ -183,8 +181,9 @@ def train(config, *, train_dataset=None, dev_dataset=None, resume=None):
                "device": str(device), "hardware": hardware, "amp_dtype": config["amp_dtype"],
                "seed": seed, "n_train": len(train_dataset), "n_dev": len(dev_dataset),
                "learning_rates": scheduler.get_last_lr(), "debug_fraction": fraction}
+        checkpoint_kwargs = model.checkpoint_kwargs() if hasattr(model, "checkpoint_kwargs") else model_kwargs
         state = {"format_version": 1, "model_id": config["model_id"],
-                 "model_kwargs": model_kwargs, "model_state_dict": model.state_dict(),
+                 "model_kwargs": checkpoint_kwargs, "model_state_dict": model.state_dict(),
                  "epoch": epoch, "config": config, "best_dev_eer_pct": best_eer,
                  "bad_epochs": bad_epochs, "dev_metrics": metrics,
                  "optimizer_state_dict": optimizer.state_dict(),

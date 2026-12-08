@@ -61,3 +61,33 @@ and checks all three ONNX exports. Full ASVspoof training, quality comparisons,
 GPU timings and trained-weight publication are executed by the GPU teammate.
 Keep checkpoints out of Git and publish the validated weight hashes/download URLs
 after training.
+
+For the main SSL model, install `pip install -e ".[training,evaluation,ssl]"`, set
+`HF_HOME` to the large disk, then run:
+
+```sh
+python -m training.train --config training/configs/xlsr_aasist.yaml --amp-dtype bf16
+```
+
+The initial run downloads XLS-R's pretrained backbone. The convolutional feature
+encoder is frozen, Transformer layers are fine-tuned with a separate learning
+rate, and gradient checkpointing reduces activation memory. `freeze_backbone:
+true` in a copied configuration enables a lower-memory frozen-SSL experiment.
+Choose a smaller batch with accumulation for an 8 GB GPU; the supplied batch of
+32 targets the teammate's A100. Record the chosen configuration with the results.
+The checkpoint embeds the exact backbone configuration and resolved Hub revision,
+so evaluation/restoration uses `pretrained=False` and needs no backbone download.
+
+After publishing the four trained checkpoints, copy
+`training/weights_manifest.example.json` to `training/weights_manifest.json` and
+fill each HTTPS URL and lowercase SHA-256. Compute hashes with
+`sha256sum checkpoints/*/best.pth` on Linux or `Get-FileHash` on PowerShell.
+Then users can run:
+
+```sh
+python -m training.download_weights --manifest training/weights_manifest.json
+```
+
+The example manifest explicitly records pending publication. The downloader
+rejects missing URLs/hashes, verifies streamed bytes before atomic replacement,
+and reuses already verified files. No weight URL is fabricated.
