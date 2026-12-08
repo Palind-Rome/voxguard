@@ -1,0 +1,55 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=21mm,top=22mm,bottom=21mm,headheight=14pt,headsep=7mm]{geometry}
+\usepackage{fontspec,xcolor,graphicx,booktabs,longtable,array,calc,etoolbox}
+\usepackage{amsmath,amssymb,enumitem,titlesec,fancyhdr,caption,needspace,float,hyperref}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont[Scale=.92,AutoFakeBold=1.5]{Latin Modern Mono}
+\definecolor{ink}{HTML}{162F3B}
+\definecolor{accent}{HTML}{12645F}
+\definecolor{muted}{HTML}{50656A}
+\color{ink}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=accent,pdftitle={VoxGuard Final Report}}
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\setlist{leftmargin=1.6em,topsep=3pt,itemsep=3pt,parsep=1pt}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\setkeys{Gin}{width=.9\linewidth,height=.32\textheight,keepaspectratio}
+\captionsetup{font={small,sf},labelformat=empty,justification=centering}
+\floatplacement{figure}{H}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.18}
+\BeforeBeginEnvironment{longtable}{\begingroup\sffamily\fontsize{8.6}{10.5}\selectfont}
+\AfterEndEnvironment{longtable}{\endgroup}
+\titleformat{\section}{\sffamily\bfseries\color{accent}\LARGE}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\bfseries\large}{}{0pt}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}VoxGuard}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}Audio deepfake detection}
+\fancyfoot[R]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\raggedbottom
+\begin{document}
+\thispagestyle{empty}
+\vspace*{12mm}
+{\sffamily\bfseries\color{accent}SPEECH RECOGNITION\enspace /\enspace FINAL PROJECT\par}
+\vspace{4mm}
+{\sffamily\bfseries\fontsize{43}{47}\selectfont REPORTTITLE\par}
+\vspace{1mm}
+{\raggedright\sffamily\fontsize{20}{25}\selectfont REPORTSUBTITLE\par}
+\vspace{6mm}{\color{accent}\rule{\linewidth}{1pt}}\par\vspace{2mm}
+{\sffamily\bfseries\large Abstract}\par
+REPORTABSTRACT
+\vspace{5mm}
+\tableofcontents
+\clearpage
+REPORTBODY
+\end{document}
