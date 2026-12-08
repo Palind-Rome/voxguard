@@ -35,6 +35,11 @@ def test_evaluate_checkpoint_and_plot(tmp_path):
         assert summary["in_domain_table"][0]["min_tdcf"] is None
         assert (tmp_path / "outputs/figures/det_curve.png").stat().st_size > 1000
         assert json.loads((tmp_path / "raw.json").read_text())["mode"] == "live"
+        from voxguard.inference.schemas import BenchmarkResponse
+
+        complete = build_summary([result, {**result, "distortion": "noise_10db"}],
+                                 tmp_path / "complete")
+        assert BenchmarkResponse.model_validate(complete).in_domain_table[0].min_tdcf is None
         with pytest.raises(ValueError, match="Duplicate"):
             build_summary([result, result], tmp_path / "duplicate")
         with pytest.raises(ValueError, match="live"):

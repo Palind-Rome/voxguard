@@ -114,4 +114,4 @@ class Predictor:
             return self.engine.figure(name)
         if name not in {"det_curve.png", "roc_curve.png", "robustness_degradation.png"}:
             raise FileNotFoundError("Unknown benchmark figure.")
-        return (self.benchmark_dir / name).read_bytes()
+        return (self.benchmark_dir / "figures" / name).read_bytes()

@@ -99,7 +99,7 @@ class BenchmarkRow(BaseModel):
     model_id: ModelId
     display_name: str
     eer_pct: float = Field(ge=0, le=100)
-    min_tdcf: float = Field(ge=0)
+    min_tdcf: float | None = Field(ge=0)
     auc_roc: Probability
     latency_ms: float = Field(ge=0)
 
