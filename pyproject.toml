@@ -16,6 +16,10 @@ dependencies = [
   "pydantic>=2.7",
   "python-multipart>=0.0.18",
   "uvicorn>=0.30",
+  "torch>=2.2",
+  "scipy>=1.10",
+  "soundfile>=0.12",
+  "imageio-ffmpeg>=0.5",
 ]
 
 [project.optional-dependencies]

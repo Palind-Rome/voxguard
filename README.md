@@ -110,9 +110,9 @@ with an English diagnostic if the live engine or its checkpoints are unavailable
 
 | Member | Track | Core Modules |
 | --- | --- | --- |
-| `@Palind-Rome` | Acoustic Features, 4-Model Training, Explainability & Report Ch.3/5 | `src/voxguard/features/`, `models/`, `explain/`, `training/` |
-| `@jyybacpg` | Audio Pipeline, Modern TTS/Partial-Spoof Data, Benchmarks & Report Ch.1/2/4 | `src/voxguard/data/`, `experiments/`, `samples/` |
-| `@Aphrody-Dy` | Unified Inference Engine, FastAPI Backend, Liquid Glass Demo UI & Slides | `src/voxguard/inference/`, `backend/`, `web/`, `docs/slides/` |
+| `@jyybacpg` | Audio Pipeline, Modern TTS/Partial-Spoof Data, Features & 4-Model Training, Benchmarks & Report Ch.1/2/4 | `src/voxguard/data/`, `features/`, `models/`, `training/`, `experiments/`, `samples/` |
+| `@Aphrody-Dy` | Explainability Core, Unified Inference Engine, FastAPI Backend, Liquid Glass Demo UI, Report Ch.3/5 & Slides | `src/voxguard/explain/`, `inference/`, `backend/`, `web/`, `docs/slides/` |
+| `@Palind-Rome` | Architecture, Workflow Infrastructure & Project Coordination | `docs/architecture.md`, `docs/api-contract.md` |
 
 - Architecture & JSON contract: [docs/architecture.md](docs/architecture.md) and [docs/api-contract.md](docs/api-contract.md)
 - Interactive Demo Stack: FastAPI + React + Vite + Tailwind CSS + [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (pre-built static bundle served directly by FastAPI for single-command Python launch)
