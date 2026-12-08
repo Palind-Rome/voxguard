@@ -30,14 +30,34 @@ All inference calls (`src/voxguard/inference/`), FastAPI routes (`backend/`), an
 
 ## 3. Core Prediction Response (`POST /api/analyze`)
 
+`GET /api/health` returns `status`, `mode`, and `device`. The models and
+samples endpoints wrap their lists as `{"mode": "...", "models": [...]}` and
+`{"mode": "...", "samples": [...]}`. Each model lists its `model_id`,
+`display_name`, `supports_gradcam`, and `checkpoint_loaded`. Each sample
+lists its `id`, `title`, `description`, optional `duration_sec`, `audio_url`,
+and `ground_truth_intervals` (start and end times in seconds).
+
+The server reports request processing time in the `X-Processing-Time-Ms`
+response header. Model latencies in mock mode are illustrative. The local
+browser client can read this header across ports on localhost.
+
 Request (`multipart/form-data`):
 - `file`: Optional audio file (`wav`, `flac`, `mp3`, `webm`, `ogg`)
 - `sample_id`: Optional preset ID from `GET /api/samples` (used if `file` is omitted)
 - `models`: Comma-separated model keys (default: `mfcc_lcnn,lfcc_lcnn,rawnet2,xlsr_aasist`)
 - `distortion`: One of `none`, `mp3_64k`, `telephony_8k`, `noise_20db`, `noise_10db` (default: `none`)
-- `snr_db`: Optional custom noise SNR in dB (`5`–`30`) when testing interactive noise slider
+- `snr_db`: Optional custom noise SNR in dB (`5`–`30`) for `noise_10db` or `noise_20db`
 - `include_gradcam`: Boolean (default: `true`)
 - `include_timeline`: Boolean (default: `true`)
+
+When both input sources are supplied, the uploaded file takes precedence.
+The service accepts clips up to 20 MiB and 120 seconds, decodes the first audio
+track to 16 kHz mono, and returns the processed playback audio as a WAV data URI.
+An unknown preset returns 404, an oversized clip returns 413, an unsupported
+extension returns 415, and an unreadable or empty audio track returns 422.
+Source rates up to 192 kHz are supported, subject to a maximum reduced
+resampling factor of 32,000. The decoder averages channels before applying
+the same polyphase resampler used by the training pipeline.
 
 Response (`200 OK`, `application/json`):
 
