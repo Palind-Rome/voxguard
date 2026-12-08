@@ -8,10 +8,19 @@ version = "0.1.0"
 description = "VoxGuard: An Explainable Audio Deepfake Detection System Combining High-Frequency Acoustic Artifacts and Self-Supervised Speech Representations"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+  "av>=14",
+  "fastapi>=0.115",
+  "numpy>=1.24",
+  "pillow>=10",
+  "pydantic>=2.7",
+  "python-multipart>=0.0.18",
+  "uvicorn>=0.30",
+]
 
 [project.optional-dependencies]
 dev = [
+  "httpx>=0.27,<1",
   "pytest>=8.0",
   "ruff>=0.6.0",
 ]
@@ -29,4 +38,4 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]

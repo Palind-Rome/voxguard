@@ -83,6 +83,27 @@ make check-docs
 make check-python
 ```
 
+### 4. Start the inference API
+
+From the repository root with the virtual environment active, run:
+
+```bash
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [the interactive API documentation](http://127.0.0.1:8000/docs) to try the
+endpoints. The default `mock` mode needs no checkpoints. Scores, explanations,
+presets and benchmark figures in this mode are synthetic demonstration data.
+
+```bash
+curl http://127.0.0.1:8000/api/health
+curl http://127.0.0.1:8000/api/samples
+curl -F "file=@clip.wav" -F "models=lfcc_lcnn,xlsr_aasist" http://127.0.0.1:8000/api/analyze
+```
+
+Set `VOXGUARD_MODE=live` to require a trained inference backend. Startup fails
+with an English diagnostic if the live engine or its checkpoints are unavailable.
+
 ---
 
 ## Team & Ownership
