@@ -129,6 +129,27 @@ Response (`200 OK`, `application/json`):
 
 ---
 
+### Interpreting live explanations
+
+Given an evaluation-mode detector and a mono 16 kHz waveform, the Python
+functions `voxguard.explain.explain_lcnn` and `voxguard.explain.spoof_timeline`
+return the `gradcam` and `timeline` objects above. Use trained weights for
+scientific interpretation. Mock responses retain their explicit mode label.
+
+The two energy ratios summarize measured spectral power. The peak band is the
+500 Hz interval with the most positive spoof-class evidence. A peak of
+`[0, 0]` denotes no measurable evidence. Silence returns neutral ratios of
+0.5 and a diagnostic explaining that convention. The Grad-CAM plot separates
+the temporal contribution of the final convolution from frequency contributions
+on the pre-DCT spectrum. Filterbank plots use physical frequency coordinates.
+The temporal weighting uses the spoof-logit gradients at the final convolution
+as in [Selvaraju et al., ICCV 2017](https://arxiv.org/abs/1610.02391).
+
+Timeline segments report raw window probabilities. The interval boundaries are
+estimated from adjacent window centers after smoothing; the last timestamp is
+clipped to the original recording. Interpret a flagged interval as a region for
+listening and inspection.
+
 ## 4. Benchmark Dashboard Response (`GET /api/benchmarks`)
 
 `min_tdcf` is nullable when the dataset has no corresponding reference ASV
