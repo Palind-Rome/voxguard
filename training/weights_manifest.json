@@ -1,0 +1,22 @@
+{
+  "status": "published",
+  "repo": "https://huggingface.co/Palind/voxguard-weights",
+  "models": {
+    "mfcc_lcnn": {
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/mfcc_lcnn/best.pth",
+      "sha256": "ac8e996469eea0ad449d2896b22daa6ed70238e98b447294cf718f88db6b3890"
+    },
+    "lfcc_lcnn": {
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/lfcc_lcnn/best.pth",
+      "sha256": "49382538c5e1516af730933e9d2ae8af2b3cbebc36b87aabea00b0c1ba6e829c"
+    },
+    "rawnet2": {
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/rawnet2/best.pth",
+      "sha256": "8d188c57d634c5cd03344c10f935e9a4e1c6356e4f46ea46d8a80a8019cbb8c3"
+    },
+    "xlsr_aasist": {
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/xlsr_aasist/best.pth",
+      "sha256": "075f2d2d39f8bc867660f133e1f38e6888ae59aeff53f4c9fa933a284249fe6c"
+    }
+  }
+}
