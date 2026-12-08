@@ -1,0 +1,18 @@
+{
+  "checkpoint_dir": "/mnt/data1/datasets/voxguard_mxm/release_checkpoints",
+  "la_root": "/mnt/data1/datasets/voxguard_mxm/LA",
+  "wild_root": "/mnt/data1/datasets/voxguard_mxm/in_the_wild/release_in_the_wild",
+  "modern_root": "/mnt/data1/datasets/voxguard_mxm/modern/modern_eval",
+  "modern_manifest": "/mnt/data1/datasets/voxguard_mxm/modern/modern_eval/manifest.csv",
+  "asv_rates": {
+    "pfa": 0.024604674888228765,
+    "pmiss": 0.024581005586592177,
+    "pmiss_spoof": 0.23934754703985472
+  },
+  "output_dir": "/mnt/data1/datasets/voxguard_mxm/benchmark_outputs",
+  "device": "cuda",
+  "batch_size": 64,
+  "workers": 8,
+  "seed": 42,
+  "overwrite": true
+}
