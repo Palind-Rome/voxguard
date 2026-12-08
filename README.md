@@ -104,6 +104,23 @@ curl -F "file=@clip.wav" -F "models=lfcc_lcnn,xlsr_aasist" http://127.0.0.1:8000
 Set `VOXGUARD_MODE=live` to require a trained inference backend. Startup fails
 with an English diagnostic if the live engine or its checkpoints are unavailable.
 
+### 5. Open the Acoustic Forensics Studio
+
+Keep the API running on port 8000. In a second terminal with Node.js 20.19+
+or a current LTS release, start the development UI:
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite (normally `http://localhost:5173`).
+Choose a preset, drop an audio file, or grant microphone access on localhost
+to record a clip. The verdict shows the active inference mode. Interactive
+controls use WebGL2 when available and CSS glass styling otherwise.
+Run `make check-web` from the repository root to typecheck and build the studio.
+
 ---
 
 ## Team & Ownership
