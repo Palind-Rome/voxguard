@@ -54,12 +54,14 @@ flowchart TB
 
 ## 2. Progressive Four-Model Comparison Design
 
-| Stage | Model Key | Input Representation | Compute Plan | Role in Study |
+| Stage | Model Key | Input Representation | Compute Plan (Lab A100-SXM4-80GB, `bf16`) | Role in Study |
 | --- | --- | --- | --- | --- |
-| 1 | `mfcc_lcnn` | Mel-scaled Cepstral Coefficients | Local RTX 4060 8 GB (AMP FP16, ~12 min) | Traditional ASR-oriented baseline (compresses 4–8 kHz) |
-| 2 | `lfcc_lcnn` | Linear-scaled Cepstral Coefficients | Local RTX 4060 8 GB (AMP FP16, ~12 min) | Preserves 4–8 kHz linear resolution for vocoder artifacts |
-| 3 | `rawnet2` | Raw 16 kHz waveform (64,000 samples) | Local RTX 4060 8 GB (AMP FP16, ~35 min) | End-to-end learnable SincConv waveform baseline |
-| 4 | `xlsr_aasist` | XLS-R 300M SSL features + AASIST graph attention | Cloud RTX 4090 / A100 (AMP FP16, ~2 h) | Primary cross-corpus & distortion-robust detector |
+| 1 | `mfcc_lcnn` | Mel-scaled Cepstral Coefficients | Lab A100-80GB (`bs=128`, `bf16`, ~3–5 min) | Traditional ASR-oriented baseline (compresses 4–8 kHz) |
+| 2 | `lfcc_lcnn` | Linear-scaled Cepstral Coefficients | Lab A100-80GB (`bs=128`, `bf16`, ~3–5 min) | Preserves 4–8 kHz linear resolution for vocoder artifacts |
+| 3 | `rawnet2` | Raw 16 kHz waveform (64,000 samples) | Lab A100-80GB (`bs=64`, `bf16`, ~10–15 min) | End-to-end learnable SincConv waveform baseline |
+| 4 | `xlsr_aasist` | XLS-R 300M SSL features + AASIST graph attention | Lab A100-80GB (`bs=32–64`, `bf16`, ~35–60 min) | Primary cross-corpus & distortion-robust detector |
+
+> All training and evaluation scripts must support `--amp-dtype bf16|fp16|fp32` and strictly respect `CUDA_VISIBLE_DEVICES` for single-GPU isolation on shared lab nodes. GPU training & full-corpus benchmarking (`#8`, `#9`, `#11`) are executed by `@Palind-Rome` on the lab A100-80GB node once code PRs merge to `main`.
 
 ---
 
