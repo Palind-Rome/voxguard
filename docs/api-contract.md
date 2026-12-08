@@ -1,31 +1,57 @@
-# VoxGuard Unified Inference & Explainability Contract (v0.1 Draft)
+# VoxGuard Unified Inference & Explainability Contract (v1.0)
 
-All inference calls (`src/voxguard/inference/`), backend API endpoints (`backend/`), and demo UI components share this schema so model development and demo development can proceed in parallel using deterministic `mock` mode before real weights are trained.
+All inference calls (`src/voxguard/inference/`), FastAPI routes (`backend/`), and React frontend components (`web/`) share this JSON schema. This enables Track 3 (`@Aphrody-Dy`) to build the full Liquid Glass Demo in deterministic `mock` mode from Day 1 and switch seamlessly to `live` trained weights with zero frontend refactoring.
 
 ---
 
 ## 1. Standard Model Keys
 
-| `model_id` | Display Name | Supports Grad-CAM |
-| --- | --- | --- |
-| `mfcc_lcnn` | MFCC + LCNN | Yes |
-| `lfcc_lcnn` | LFCC + LCNN | Yes |
-| `rawnet2` | RawNet2 | No (uses timeline) |
-| `xlsr_aasist` | XLS-R 300M + AASIST | No (uses timeline / attention) |
+| `model_id` | Display Name | Supports Grad-CAM | Typical 4 s Latency (GPU FP16) |
+| --- | --- | --- | --- |
+| `mfcc_lcnn` | MFCC + LCNN | Yes | ~8–15 ms |
+| `lfcc_lcnn` | LFCC + LCNN | Yes | ~8–15 ms |
+| `rawnet2` | RawNet2 | No (uses timeline) | ~15–25 ms |
+| `xlsr_aasist` | XLS-R 300M + AASIST | No (uses timeline) | ~60–140 ms |
 
 ---
 
-## 2. Core Prediction Response (`POST /api/analyze`)
+## 2. Endpoints Summary
+
+| Method & Path | Purpose |
+| --- | --- |
+| `GET /api/health` | Service health, active runtime mode (`mock` or `live`), GPU/device info |
+| `GET /api/models` | List available detectors, loaded checkpoint status, and capabilities |
+| `GET /api/samples` | List curated defense audio presets (metadata + audio URL + optional ground-truth partial-spoof intervals) |
+| `GET /api/samples/{sample_id}/audio` | Stream raw preset WAV/MP3 audio for playback and Wavesurfer rendering |
+| `POST /api/analyze` | Analyze uploaded audio (or `sample_id`) with selected `models[]`, optional `distortion`, `include_gradcam`, `include_timeline` |
+| `GET /api/benchmarks` | Serve precomputed evaluation summary (`experiments/outputs/benchmark_summary.json`) for the Benchmark Dashboard |
+
+---
+
+## 3. Core Prediction Response (`POST /api/analyze`)
+
+Request (`multipart/form-data`):
+- `file`: Optional audio file (`wav`, `flac`, `mp3`, `webm`, `ogg`)
+- `sample_id`: Optional preset ID from `GET /api/samples` (used if `file` is omitted)
+- `models`: Comma-separated model keys (default: `mfcc_lcnn,lfcc_lcnn,rawnet2,xlsr_aasist`)
+- `distortion`: One of `none`, `mp3_64k`, `telephony_8k`, `noise_20db`, `noise_10db` (default: `none`)
+- `snr_db`: Optional custom noise SNR in dB (`5`–`30`) when testing interactive noise slider
+- `include_gradcam`: Boolean (default: `true`)
+- `include_timeline`: Boolean (default: `true`)
+
+Response (`200 OK`, `application/json`):
 
 ```json
 {
   "audio_meta": {
-    "filename": "sample_ai_cosyvoice.wav",
+    "filename": "sample_partial_spoof.wav",
     "sample_rate": 16000,
-    "duration_sec": 5.42,
-    "distortion_applied": "none"
+    "duration_sec": 7.80,
+    "distortion_applied": "none",
+    "processed_audio_base64": "data:audio/wav;base64,..."
   },
   "verdict": {
+    "primary_model_id": "xlsr_aasist",
     "label": "spoof",
     "spoof_probability": 0.964,
     "bonafide_probability": 0.036,
@@ -34,42 +60,80 @@ All inference calls (`src/voxguard/inference/`), backend API endpoints (`backend
   },
   "model_results": [
     {
+      "model_id": "mfcc_lcnn",
+      "display_name": "MFCC + LCNN",
+      "label": "bonafide",
+      "spoof_probability": 0.312,
+      "bonafide_probability": 0.688,
+      "score_logit": 0.79,
+      "latency_ms": 11.4,
+      "mode": "live"
+    },
+    {
       "model_id": "lfcc_lcnn",
       "display_name": "LFCC + LCNN",
       "label": "spoof",
       "spoof_probability": 0.941,
       "bonafide_probability": 0.059,
       "score_logit": -2.77,
-      "latency_ms": 14.2,
+      "latency_ms": 12.1,
       "mode": "live"
     }
   ],
   "explainability": {
     "gradcam": {
       "model_id": "lfcc_lcnn",
-      "image_base64": "data:image/png;base64,...",
-      "peak_freq_band_hz": [4200, 7600],
-      "high_freq_anomaly_ratio": 0.72
+      "lfcc_gradcam_base64": "data:image/png;base64,...",
+      "mfcc_spectrogram_base64": "data:image/png;base64,...",
+      "lfcc_spectrogram_base64": "data:image/png;base64,...",
+      "peak_freq_band_hz": [4400, 7600],
+      "low_freq_energy_ratio": 0.28,
+      "high_freq_energy_ratio": 0.72,
+      "summary": "Concentrated vocoder artifacts detected in 4.4-7.6 kHz linear band."
     },
     "timeline": {
+      "model_id": "lfcc_lcnn",
       "window_sec": 2.0,
       "hop_sec": 0.5,
+      "flagged_intervals": [
+        { "start_sec": 2.5, "end_sec": 4.5, "peak_spoof_probability": 0.94 }
+      ],
       "segments": [
-        { "start_sec": 0.0, "end_sec": 2.0, "spoof_probability": 0.12 },
-        { "start_sec": 0.5, "end_sec": 2.5, "spoof_probability": 0.89 }
+        { "start_sec": 0.0, "end_sec": 2.0, "spoof_probability": 0.09 },
+        { "start_sec": 2.5, "end_sec": 4.5, "spoof_probability": 0.94 }
       ]
-    },
-    "spectrogram_base64": "data:image/png;base64,..."
+    }
   }
 }
 ```
 
 ---
 
-## 3. Distortion Options (`distortion` parameter)
+## 4. Benchmark Dashboard Response (`GET /api/benchmarks`)
 
-- `none`: Original 16 kHz mono audio
-- `mp3_64k`: MP3 compression at 64 kbps
-- `telephony_8k`: Band-limited 8 kHz downsampling and resampling to 16 kHz
-- `noise_20db`: Additive background noise at 20 dB SNR
-- `noise_10db`: Additive background noise at 10 dB SNR
+Backed by `experiments/outputs/benchmark_summary.json` (or deterministic placeholder in `mock` mode):
+
+```json
+{
+  "mode": "live",
+  "datasets": ["asvspoof2019_eval", "in_the_wild", "modern_tts"],
+  "distortions": ["none", "mp3_64k", "telephony_8k", "noise_20db", "noise_10db"],
+  "in_domain_table": [
+    {
+      "model_id": "lfcc_lcnn",
+      "display_name": "LFCC + LCNN",
+      "eer_pct": 3.45,
+      "min_tdcf": 0.089,
+      "auc_roc": 0.992,
+      "latency_ms": 12.1
+    }
+  ],
+  "cross_corpus_table": [],
+  "robustness_table": [],
+  "figures": {
+    "det_curve": "/api/benchmarks/figures/det_curve.png",
+    "roc_curve": "/api/benchmarks/figures/roc_curve.png",
+    "robustness_bars": "/api/benchmarks/figures/robustness_degradation.png"
+  }
+}
+```

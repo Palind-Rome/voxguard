@@ -85,9 +85,13 @@ make check-python
 
 ---
 
-## Team Collaboration
+## Team & Ownership
 
-- Team members: `@Palind-Rome`, `@jyybacpg`, `@Aphrody-Dy`
-- Onboarding & PR workflow: [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/workflow.md](docs/workflow.md)
-- AI Agent rules: [AGENTS.md](AGENTS.md) and [.agents/skills/voxguard-issue-workflow/SKILL.md](.agents/skills/voxguard-issue-workflow/SKILL.md)
+| Member | Track | Core Modules |
+| --- | --- | --- |
+| `@Palind-Rome` | Acoustic Features, 4-Model Training, Explainability & Report Ch.3/5 | `src/voxguard/features/`, `models/`, `explain/`, `training/` |
+| `@jyybacpg` | Audio Pipeline, Modern TTS/Partial-Spoof Data, Benchmarks & Report Ch.1/2/4 | `src/voxguard/data/`, `experiments/`, `samples/` |
+| `@Aphrody-Dy` | Unified Inference Engine, FastAPI Backend, Liquid Glass Demo UI & Slides | `src/voxguard/inference/`, `backend/`, `web/`, `docs/slides/` |
+
 - Architecture & JSON contract: [docs/architecture.md](docs/architecture.md) and [docs/api-contract.md](docs/api-contract.md)
+- Interactive Demo Stack: FastAPI + React + Vite + Tailwind CSS + [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass) (pre-built static bundle served directly by FastAPI for single-command Python launch)

@@ -45,8 +45,8 @@
 ## 3. 编码与课程交付红线
 
 1. **全英文交付要求（硬性红线）**：
-   - 所有源代码注释、docstring、CLI 帮助信息、日志输出、[`README.md`](README.md) 以及 `docs/report/` 中的最终课程报告，**必须使用规范、地道的英文**。
-   - 团队内部协作文档（`AGENTS.md`、`CONTRIBUTING.md`、`docs/workflow.md`、GitHub Issue 讨论）可使用中文以提高沟通效率。
+   - 所有源代码注释、docstring、CLI 帮助信息、日志输出、**Demo 前端全部界面文案与图表标签**、[`README.md`](README.md) 以及 `docs/report/` 中的最终课程报告，**必须使用规范、地道的英文**。
+   - 团队内部协作文档（`AGENTS.md`、`CONTRIBUTING.md`、`docs/workflow.md`、`.github/`、`.agents/`、GitHub Issue 讨论）可使用中文以提高沟通效率；但在通过 `scripts/package_submission.sh` 打包 Canvas 提交压缩包 `ID_name_project.zip` 时会被自动排除，并对压缩包内全部文件做 CJK 中文字符零残留校验。
 2. **确定性与可复现性**：
    - 所有训练与评测脚本必须固定随机种子（`seed`），记录关键超参数与硬件耗时，且按路径动态读取音频，严禁将整库波形一次性加载进内存导致 OOM。
    - 音频预处理与特征提取（16 kHz、单声道、4 s 裁切/补齐）必须保证训练、评测与 Demo 推理路径 100% 一致（共用 `src/voxguard/data/` 与 `src/voxguard/features/`）。
