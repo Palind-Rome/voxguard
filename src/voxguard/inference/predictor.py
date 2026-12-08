@@ -112,6 +112,6 @@ class Predictor:
     def figure(self, name: str) -> bytes:
         if self.mode == "mock":
             return self.engine.figure(name)
-        if name not in {"det_curve.png", "roc_curve.png", "robustness_degradation.png"}:
+        if name not in {"det_curve.png", "roc_curve.png", "robustness_degradation.png", "cross_corpus_eer.png"}:
             raise FileNotFoundError("Unknown benchmark figure.")
         return (self.benchmark_dir / "figures" / name).read_bytes()

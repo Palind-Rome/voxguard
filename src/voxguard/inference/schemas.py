@@ -110,12 +110,14 @@ class CorpusRow(BenchmarkRow):
 
 class RobustnessRow(BenchmarkRow):
     distortion: Distortion
+    dataset: str | None = None
 
 
 class Figures(BaseModel):
-    det_curve: str
-    roc_curve: str
-    robustness_bars: str
+    det_curve: str | None = None
+    roc_curve: str | None = None
+    robustness_bars: str | None = None
+    cross_corpus: str | None = None
 
 
 class BenchmarkResponse(BaseModel):

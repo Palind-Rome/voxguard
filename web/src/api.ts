@@ -24,6 +24,29 @@ export interface ModelInfo {
   checkpoint_loaded: boolean;
 }
 
+export interface BenchmarkRow {
+  model_id: ModelId;
+  display_name: string;
+  eer_pct: number;
+  min_tdcf: number | null;
+  auc_roc: number;
+  latency_ms: number;
+  dataset?: string | null;
+  distortion?: Distortion;
+}
+
+export type FigureKey = 'det_curve' | 'roc_curve' | 'robustness_bars' | 'cross_corpus';
+
+export interface BenchmarkSummary {
+  mode: Mode;
+  datasets: string[];
+  distortions: Distortion[];
+  in_domain_table: BenchmarkRow[];
+  cross_corpus_table: BenchmarkRow[];
+  robustness_table: BenchmarkRow[];
+  figures: Partial<Record<FigureKey, string | null>>;
+}
+
 interface Probabilities {
   label: 'bonafide' | 'spoof';
   spoof_probability: number;
@@ -140,6 +163,10 @@ export async function getSamples(signal?: AbortSignal) {
 
 export async function getModels(signal?: AbortSignal) {
   return (await request<{ mode: Mode; models: ModelInfo[] }>('models', signal)).result;
+}
+
+export async function getBenchmarks(signal?: AbortSignal) {
+  return (await request<BenchmarkSummary>('benchmarks', signal)).result;
 }
 
 export function analyze(source: AudioSource, options: AnalyzeOptions = {}, signal?: AbortSignal) {
