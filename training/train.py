@@ -41,6 +41,25 @@ def seed_worker(worker_id):
     random.seed(seed)
 
 
+def capture_rng_state():
+    """Serialize every RNG used by dropout, SSL SpecAugment and worker seeding."""
+    algorithm, keys, position, has_gauss, cached = np.random.get_state()
+    return {"torch": torch.get_rng_state(), "python": random.getstate(),
+            "numpy": {"algorithm": algorithm, "keys": keys.tolist(), "position": position,
+                      "has_gauss": has_gauss, "cached_gaussian": cached},
+            "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else []}
+
+
+def restore_rng_state(state, device):
+    torch.set_rng_state(state["torch"].cpu())
+    random.setstate(state["python"])
+    numpy = state["numpy"]
+    np.random.set_state((numpy["algorithm"], np.array(numpy["keys"], dtype=np.uint32),
+                         numpy["position"], numpy["has_gauss"], numpy["cached_gaussian"]))
+    if torch.device(device).type == "cuda":
+        torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
+
+
 def stratified_subset(dataset, fraction, seed):
     if not 0 < fraction <= 1:
         raise ValueError("Debug fraction must be in (0, 1].")
@@ -131,9 +150,7 @@ def train(config, *, train_dataset=None, dev_dataset=None, resume=None):
         optimizer.load_state_dict(restored["optimizer_state_dict"])
         scheduler.load_state_dict(restored["scheduler_state_dict"])
         scaler.load_state_dict(restored["scaler_state_dict"])
-        torch.set_rng_state(restored["torch_rng_state"].cpu())
-        if device.type == "cuda":
-            torch.cuda.set_rng_state_all([state.cpu() for state in restored["cuda_rng_states"]])
+        restore_rng_state(restored["rng_state"], device)
     labels = torch.tensor([r.label for r in train_dataset.records])
     counts = torch.bincount(labels, minlength=2).float()
     weights = (len(labels) / (2 * counts)).to(device) if config.get("weighted_ce", True) else None
@@ -182,14 +199,13 @@ def train(config, *, train_dataset=None, dev_dataset=None, resume=None):
                "seed": seed, "n_train": len(train_dataset), "n_dev": len(dev_dataset),
                "learning_rates": scheduler.get_last_lr(), "debug_fraction": fraction}
         checkpoint_kwargs = model.checkpoint_kwargs() if hasattr(model, "checkpoint_kwargs") else model_kwargs
-        state = {"format_version": 1, "model_id": config["model_id"],
+        state = {"format_version": 2, "model_id": config["model_id"],
                  "model_kwargs": checkpoint_kwargs, "model_state_dict": model.state_dict(),
                  "epoch": epoch, "config": config, "best_dev_eer_pct": best_eer,
                  "bad_epochs": bad_epochs, "dev_metrics": metrics,
                  "optimizer_state_dict": optimizer.state_dict(),
                  "scheduler_state_dict": scheduler.state_dict(),
-                 "scaler_state_dict": scaler.state_dict(), "torch_rng_state": torch.get_rng_state(),
-                 "cuda_rng_states": torch.cuda.get_rng_state_all() if device.type == "cuda" else []}
+                 "scaler_state_dict": scaler.state_dict(), "rng_state": capture_rng_state()}
         save_checkpoint(output / "last.pth", state)
         if improved:
             save_checkpoint(output / "best.pth", state)

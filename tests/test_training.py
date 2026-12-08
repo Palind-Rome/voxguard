@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from training.export_onnx import export_checkpoint
-from training.train import amp_settings, train
+from training.train import amp_settings, capture_rng_state, restore_rng_state, train
 from voxguard.models import build_model
 
 
@@ -68,3 +68,19 @@ def test_onnx_waveform_parity(tmp_path, model_id, kwargs):
 def test_cpu_precision_validation():
     with pytest.raises(ValueError, match="fp32"):
         amp_settings("cpu", "bf16")
+
+
+def test_all_rng_state_roundtrip_is_weights_only_safe(tmp_path):
+    import random
+
+    import numpy as np
+
+    state = capture_rng_state()
+    expected = (torch.rand(3), np.random.rand(3), [random.random() for _ in range(3)])
+    path = tmp_path / "rng.pth"
+    torch.save(state, path)
+    restored = torch.load(path, weights_only=True)
+    restore_rng_state(restored, "cpu")
+    torch.testing.assert_close(torch.rand(3), expected[0])
+    np.testing.assert_equal(np.random.rand(3), expected[1])
+    assert [random.random() for _ in range(3)] == expected[2]
