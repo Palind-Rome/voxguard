@@ -35,7 +35,8 @@ Class weights come from training labels only. AdamW, cosine decay, gradient
 clipping, AMP scaling for FP16 and Dev EER early stopping are configured in YAML.
 Validation uses FP32. Worker processes are recreated each epoch so they receive
 the current crop epoch. Checkpoints include optimizer/scheduler/scaler state,
-PyTorch CPU/CUDA RNG state, exact configuration and architecture metadata.
+PyTorch CPU/CUDA, Python and NumPy RNG states, exact configuration and architecture
+metadata. NumPy restoration preserves the SSL frontend's SpecAugment sequence.
 
 Each output directory contains `config.json`, `history.jsonl`, `best.pth` (lowest
 Dev EER) and `last.pth`. Resume an interrupted run with its **original configuration**:
