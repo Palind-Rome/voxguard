@@ -1,7 +1,6 @@
 """Deterministic signal-derived demo fixtures; no trained detector is used."""
 
 import base64
-import hashlib
 import io
 import math
 import wave
@@ -9,8 +8,10 @@ from functools import lru_cache
 from statistics import NormalDist
 from typing import get_args
 
-import av
 import numpy as np
+import torch
+
+from voxguard.data import SAMPLE_RATE, apply_distortion, fixed_window, sliding_windows
 
 from .mock_plots import benchmark_png, gradcam, spectrum
 from .schemas import (
@@ -32,7 +33,6 @@ from .schemas import (
     Verdict,
 )
 
-RATE = 16000
 LATENCIES = dict(zip(MODEL_NAMES, [8.4, 10.2, 19.1, 96.0]))
 EER = dict(zip(MODEL_NAMES, [11.2, 7.4, 5.8, 3.2]))
 
@@ -40,46 +40,9 @@ EER = dict(zip(MODEL_NAMES, [11.2, 7.4, 5.8, 3.2]))
 def _wav_url(audio):
     output = io.BytesIO()
     with wave.open(output, "wb") as stream:
-        stream.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+        stream.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
         stream.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
     return "data:audio/wav;base64," + base64.b64encode(output.getvalue()).decode("ascii")
-
-
-def _mp3_roundtrip(audio):
-    buffer = io.BytesIO()
-    with av.open(buffer, "w", format="mp3") as output:
-        stream = output.add_stream("libmp3lame", rate=RATE)
-        stream.layout = "mono"
-        stream.bit_rate = 64000
-        frame = av.AudioFrame.from_ndarray(audio[None, :], format="fltp", layout="mono")
-        frame.sample_rate = RATE
-        for packet in stream.encode(frame):
-            output.mux(packet)
-        for packet in stream.encode():
-            output.mux(packet)
-    buffer.seek(0)
-    with av.open(buffer) as source:
-        samples = np.concatenate([f.to_ndarray().ravel() for f in source.decode(audio=0)])
-    return np.pad(samples[: len(audio)], (0, max(0, len(audio) - len(samples))))
-
-
-def _distort(audio, distortion, snr_db):
-    if distortion == "telephony_8k":
-        # Apply an anti-aliasing filter before decimation, then interpolate back to 16 kHz.
-        taps = np.arange(-32, 33)
-        kernel = np.sinc(0.475 * taps) * np.hamming(len(taps))
-        filtered = np.convolve(np.pad(audio, 32, mode="edge"), kernel / kernel.sum(), mode="valid")
-        return np.interp(np.arange(len(audio)), np.arange(0, len(audio), 2), filtered[::2])
-    if distortion == "mp3_64k":
-        return _mp3_roundtrip(audio)
-    if distortion.startswith("noise_"):
-        level = snr_db if snr_db is not None else (20 if distortion == "noise_20db" else 10)
-        rng = np.random.default_rng(
-            int.from_bytes(hashlib.blake2b(audio, digest_size=8).digest(), "big")
-        )
-        amplitude = np.sqrt(np.mean(np.square(audio, dtype=np.float64))) * 10 ** (-level / 20)
-        return np.clip(audio + amplitude * rng.standard_normal(len(audio)), -1, 1)
-    return audio
 
 
 def _risk(power):
@@ -93,21 +56,22 @@ def _risk(power):
 
 
 def _timeline(audio, model):
-    duration = len(audio) / RATE
-    starts = list(range(0, max(1, len(audio) - 2 * RATE + 1), RATE // 2))
-    tail = max(0, len(audio) - 2 * RATE)
-    if starts[-1] != tail:
-        starts.append(tail)
+    duration = len(audio) / SAMPLE_RATE
     segments, intervals = [], []
-    for start in starts:
-        end = min(start + 2 * RATE, len(audio))
-        mid = (start + end) // 2
-        central = audio[max(start, mid - RATE // 4) : min(end, mid + RATE // 4)]
+    for window in sliding_windows(audio):
+        mid = window.valid_samples // 2
+        start = max(0, mid - SAMPLE_RATE // 4)
+        stop = min(window.valid_samples, mid + SAMPLE_RATE // 4)
+        central = window.waveform[start:stop].numpy()
         p = round(0.08 + 0.89 * math.sqrt(_risk(spectrum(central))), 4)
-        segments.append(Segment(start_sec=start / RATE, end_sec=end / RATE, spoof_probability=p))
+        segments.append(
+            Segment(start_sec=window.start_sec, end_sec=window.end_sec, spoof_probability=p)
+        )
         if p >= 0.5:
-            left = 0.0 if start == starts[0] else (mid - RATE // 4) / RATE
-            right = duration if start == starts[-1] else (mid + RATE // 4) / RATE
+            left = 0.0 if window.start_sec == 0 else window.start_sec + start / SAMPLE_RATE
+            right = (
+                duration if window.end_sec == duration else window.start_sec + stop / SAMPLE_RATE
+            )
             if intervals and left <= intervals[-1].end_sec:
                 intervals[-1].end_sec = right
                 intervals[-1].peak_spoof_probability = max(intervals[-1].peak_spoof_probability, p)
@@ -149,10 +113,10 @@ class MockEngine:
     def analyze(
         self, audio, filename, models, distortion, snr_db, include_gradcam, include_timeline
     ):
-        processed = _distort(audio, distortion, snr_db)
-        duration = len(processed) / RATE
-        power = spectrum(processed)
-        evidence = math.sqrt(_risk(power))
+        waveform = apply_distortion(torch.from_numpy(audio), distortion, snr_db=snr_db)
+        processed = waveform.numpy()
+        duration = len(processed) / SAMPLE_RATE
+        evidence = math.sqrt(_risk(spectrum(fixed_window(waveform).numpy())))
         scores = []
         for key in models:
             index = list(MODEL_NAMES).index(key)
@@ -175,7 +139,7 @@ class MockEngine:
         return AnalysisResponse(
             audio_meta=AudioMeta(
                 filename=filename,
-                sample_rate=RATE,
+                sample_rate=SAMPLE_RATE,
                 duration_sec=duration,
                 distortion_applied=distortion,
                 processed_audio_base64=_wav_url(processed),
@@ -191,12 +155,14 @@ class MockEngine:
             model_results=scores,
             explainability=Explainability(
                 gradcam=gradcam(
-                    power, duration, "lfcc_lcnn" if "lfcc_lcnn" in models else "mfcc_lcnn"
+                    spectrum(processed),
+                    duration,
+                    "lfcc_lcnn" if "lfcc_lcnn" in models else "mfcc_lcnn",
                 )
                 if include_gradcam and any(k.endswith("lcnn") for k in models)
                 else None,
                 timeline=_timeline(
-                    processed, "lfcc_lcnn" if "lfcc_lcnn" in models else primary.model_id
+                    waveform, "lfcc_lcnn" if "lfcc_lcnn" in models else primary.model_id
                 )
                 if include_timeline
                 else None,

@@ -89,6 +89,8 @@ class Predictor:
             raise ValueError("Unsupported audio distortion.")
         if snr_db is not None and not 5 <= snr_db <= 30:
             raise ValueError("Noise SNR must be between 5 and 30 dB.")
+        if snr_db is not None and distortion not in {"noise_10db", "noise_20db"}:
+            raise ValueError("Custom SNR requires a noise distortion.")
         audio = np.ascontiguousarray(audio, dtype=np.float32)
         if audio.ndim != 1 or not audio.size or not np.isfinite(audio).all():
             raise ValueError("Expected a nonempty mono waveform with finite samples.")

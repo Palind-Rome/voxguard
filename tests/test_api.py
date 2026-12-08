@@ -8,10 +8,13 @@ import sys
 import wave
 
 import av
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.audio import decode_audio
 from backend.main import create_app
+from voxguard.data.audio import load_audio
 
 MODEL_IDS = {"mfcc_lcnn", "lfcc_lcnn", "rawnet2", "xlsr_aasist"}
 PNG_HEADER = b"\x89PNG\r\n\x1a\n"
@@ -174,6 +177,19 @@ def test_explanations_follow_selected_model_capabilities(client, tone, model):
     assert explanation["timeline"] is None
 
 
+def test_uploaded_stereo_matches_training_preprocessing(tmp_path):
+    path = tmp_path / "stereo.wav"
+    time = np.arange(2_205) / 44_100
+    left = 12_000 * np.sin(2 * np.pi * 500 * time)
+    right = 8_000 * np.sin(2 * np.pi * 5_000 * time)
+    with wave.open(str(path), "wb") as audio:
+        audio.setparams((2, 2, 44_100, 0, "NONE", "not compressed"))
+        audio.writeframes(np.column_stack((left, right)).astype("<i2").tobytes())
+    expected, _ = load_audio(path)
+    uploaded = decode_audio(path.read_bytes(), path.name)
+    np.testing.assert_allclose(uploaded, expected.numpy(), atol=1e-6)
+
+
 def test_nonempty_short_clip_survives_resampling(client):
     data = io.BytesIO()
     with wave.open(data, "wb") as audio:
@@ -232,6 +248,9 @@ def test_documented_upload_formats(client, tone, container, codec, mime):
         ({"distortion": "unknown_transform"}, 422),
         ({"distortion": "noise_20db", "snr_db": "4.9"}, 422),
         ({"distortion": "noise_10db", "snr_db": "30.1"}, 422),
+        ({"distortion": "none", "snr_db": "15"}, 422),
+        ({"distortion": "telephony_8k", "snr_db": "15"}, 422),
+        ({"distortion": "mp3_64k", "snr_db": "15"}, 422),
     ],
 )
 def test_invalid_analysis_options(client, tone, fields, expected):
@@ -247,6 +266,18 @@ def test_invalid_audio_and_unknown_samples(client):
     assert analyze_upload(client, b"text", name="notes.txt", mime="text/plain").status_code == 415
     assert client.get("/api/samples/no-such-preset/audio").status_code == 404
     assert client.post("/api/analyze", data={"sample_id": "no-such-preset"}).status_code == 404
+
+
+def test_noise_slider_and_cors(client, tone):
+    fields = {"distortion": "noise_20db", "include_gradcam": "false", "include_timeline": "false"}
+    soft = analyze_upload(client, tone, snr_db="20", **fields)
+    loud = analyze_upload(client, tone, snr_db="10", **fields)
+    assert soft.status_code == loud.status_code == 200
+    assert soft.json()["audio_meta"]["processed_audio_base64"] != loud.json()["audio_meta"]["processed_audio_base64"]
+    origin = "http://localhost:5173"
+    response = client.get("/api/health", headers={"Origin": origin})
+    assert response.headers["access-control-allow-origin"] == origin
+    assert "x-processing-time-ms" in response.headers["access-control-expose-headers"].lower()
 
 
 def test_mock_benchmarks_and_figure_links(client):

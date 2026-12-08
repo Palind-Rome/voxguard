@@ -46,7 +46,7 @@ Request (`multipart/form-data`):
 - `sample_id`: Optional preset ID from `GET /api/samples` (used if `file` is omitted)
 - `models`: Comma-separated model keys (default: `mfcc_lcnn,lfcc_lcnn,rawnet2,xlsr_aasist`)
 - `distortion`: One of `none`, `mp3_64k`, `telephony_8k`, `noise_20db`, `noise_10db` (default: `none`)
-- `snr_db`: Optional custom noise SNR in dB (`5`–`30`) when testing interactive noise slider
+- `snr_db`: Optional custom noise SNR in dB (`5`–`30`) for `noise_10db` or `noise_20db`
 - `include_gradcam`: Boolean (default: `true`)
 - `include_timeline`: Boolean (default: `true`)
 
@@ -55,6 +55,9 @@ The service accepts clips up to 20 MiB and 120 seconds, decodes the first audio
 track to 16 kHz mono, and returns the processed playback audio as a WAV data URI.
 An unknown preset returns 404, an oversized clip returns 413, an unsupported
 extension returns 415, and an unreadable or empty audio track returns 422.
+Source rates up to 192 kHz are supported, subject to a maximum reduced
+resampling factor of 32,000. The decoder averages channels before applying
+the same polyphase resampler used by the training pipeline.
 
 Response (`200 OK`, `application/json`):
 

@@ -1,18 +1,23 @@
 """Decode bounded uploads for inference and provide playable demo presets."""
 
 import io
+import math
 import wave
 from functools import lru_cache
 from pathlib import Path
 
 import av
 import numpy as np
+import torch
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-SAMPLE_RATE = 16_000
+from voxguard.data.audio import SAMPLE_RATE, resample_audio
+
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_AUDIO_SECONDS = 120
+MAX_NATIVE_RATE = 192_000
+MAX_POLYPHASE_FACTOR = 32_000
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
 
 # Constrain demuxing to the documented audio containers, including browser recordings.
@@ -39,47 +44,37 @@ def decode_audio(data: bytes, filename: str) -> np.ndarray:
             if not streams or set(container.format.name.split(",")).isdisjoint(fmt[0].split(",")):
                 raise HTTPException(422, "The file does not contain the expected audio format.")
             stream = streams[0]
-            resampler = av.AudioResampler(format="fltp", layout="mono", rate=SAMPLE_RATE)
             chunks = []
-            count = 0
             input_samples = 0
-            native_rate = 0
+            native_rate = stream.codec_context.sample_rate
+            if not 0 < native_rate <= MAX_NATIVE_RATE:
+                raise HTTPException(422, "The input sample rate must be in the range 1–192000 Hz.")
+            divisor = math.gcd(native_rate, SAMPLE_RATE)
+            if max(native_rate, SAMPLE_RATE) // divisor > MAX_POLYPHASE_FACTOR:
+                raise HTTPException(
+                    422, "This input sample rate requires an oversized resampling filter."
+                )
+            # Convert packed or integer frames to planar float at the original rate and layout.
+            converter = av.AudioResampler(format="fltp")
             for frame in container.decode(stream):
-                if frame.sample_rate <= 0:
-                    raise HTTPException(422, "The audio track has an invalid sample rate.")
+                if frame.sample_rate != native_rate:
+                    raise HTTPException(422, "The sample rate changes within the audio track.")
                 input_samples += frame.samples
-                native_rate = frame.sample_rate
                 if input_samples > MAX_AUDIO_SECONDS * native_rate:
                     raise HTTPException(413, "Audio clips must be at most 120 seconds.")
-                for converted in resampler.resample(frame):
-                    count += converted.samples
-                    if count > MAX_AUDIO_SECONDS * SAMPLE_RATE:
-                        raise HTTPException(413, "Audio clips must be at most 120 seconds.")
-                    chunks.append(converted.to_ndarray().reshape(-1))
-            if not input_samples:
-                raise HTTPException(422, "The audio track contains no samples.")
-            # Short clips can end before the resampling filter produces its first sample.
-            # Feed silence through the filter, then crop its output to the original duration.
-            if not count:
-                pad_size = 64 + (64 * native_rate + SAMPLE_RATE - 1) // SAMPLE_RATE
-                pad = av.AudioFrame(frame.format.name, frame.layout.name, pad_size)
-                pad.sample_rate = native_rate
-                silence = b"\x80" if frame.format.name.startswith("u8") else b"\x00"
-                for plane in pad.planes:
-                    plane.update(silence * plane.buffer_size)
-                chunks.extend(f.to_ndarray().reshape(-1) for f in resampler.resample(pad))
-            chunks.extend(f.to_ndarray().reshape(-1) for f in resampler.resample(None))
+                for converted in converter.resample(frame):
+                    channels = converted.to_ndarray()
+                    chunks.append(channels[0] if len(channels) == 1 else channels.mean(axis=0))
     except (av.error.FFmpegError, ValueError, OverflowError) as error:
         raise HTTPException(422, "The audio file could not be decoded.") from error
     if not chunks or not any(chunk.size for chunk in chunks):
         raise HTTPException(422, "The audio track contains no samples.")
-    length = max(1, (input_samples * SAMPLE_RATE + native_rate - 1) // native_rate)
-    signal = np.concatenate(chunks)[:length]
-    if signal.size > MAX_AUDIO_SECONDS * SAMPLE_RATE:
-        raise HTTPException(413, "Audio clips must be at most 120 seconds.")
+    signal = np.concatenate(chunks)
     if not np.isfinite(signal).all():
         raise HTTPException(422, "The audio track contains invalid sample values.")
-    return signal
+    if native_rate == SAMPLE_RATE:
+        return signal
+    return resample_audio(torch.from_numpy(signal), native_rate).numpy()
 
 
 class Interval(BaseModel):

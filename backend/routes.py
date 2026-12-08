@@ -86,6 +86,8 @@ def create_router(predictor: Predictor) -> APIRouter:
             raise HTTPException(422, "Select one or more supported model IDs.")
         if len(selected) != len(set(selected)):
             raise HTTPException(422, "Select each model ID only once.")
+        if snr_db is not None and not distortion.startswith("noise_"):
+            raise HTTPException(422, "Custom SNR requires a noise distortion.")
         if file is not None:
             filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
             data = file.file.read(MAX_AUDIO_BYTES + 1)
