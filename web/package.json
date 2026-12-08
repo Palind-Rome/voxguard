@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "bundle:demo": "vite build --outDir ../backend/static --emptyOutDir"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.13",

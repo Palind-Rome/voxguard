@@ -34,3 +34,19 @@ def test_corrupt_and_unpublished_downloads(tmp_path, monkeypatch):
     manifest.write_text('{"models": {"lfcc_lcnn": {"url": null, "sha256": null}}}')
     with pytest.raises(ValueError, match="Publish"):
         download_weights(manifest, tmp_path / "weights", ["lfcc_lcnn"])
+
+
+def test_optional_verified_onnx_graph(tmp_path, monkeypatch):
+    checkpoint, graph = b"checkpoint bytes", b"onnx bytes"
+    base = "https://example.test/"
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"models": {"rawnet2": {
+        "url": base + "best.pth", "sha256": hashlib.sha256(checkpoint).hexdigest(),
+        "onnx_url": base + "model.onnx", "onnx_sha256": hashlib.sha256(graph).hexdigest(),
+    }}}))
+    artifacts = {base + "best.pth": checkpoint, base + "model.onnx": graph}
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, **kw: io.BytesIO(artifacts[url]))
+    paths = download_weights(manifest, tmp_path / "models", ["rawnet2"], include_onnx=True)
+    assert [(path.name, path.read_bytes()) for path in paths] == [
+        ("best.pth", checkpoint), ("model.onnx", graph),
+    ]

@@ -3,20 +3,27 @@
   "repo": "https://huggingface.co/Palind/voxguard-weights",
   "models": {
     "mfcc_lcnn": {
-      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/mfcc_lcnn/best.pth",
-      "sha256": "ac8e996469eea0ad449d2896b22daa6ed70238e98b447294cf718f88db6b3890"
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/mfcc_lcnn/best.pth",
+      "sha256": "ac8e996469eea0ad449d2896b22daa6ed70238e98b447294cf718f88db6b3890",
+      "onnx_url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/mfcc_lcnn/model.onnx",
+      "onnx_sha256": "0f753abe7e44b8863086a0fd9c9a3c058d0256ed3082ee82c090530e5d7b49a8"
     },
     "lfcc_lcnn": {
-      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/lfcc_lcnn/best.pth",
-      "sha256": "49382538c5e1516af730933e9d2ae8af2b3cbebc36b87aabea00b0c1ba6e829c"
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/lfcc_lcnn/best.pth",
+      "sha256": "49382538c5e1516af730933e9d2ae8af2b3cbebc36b87aabea00b0c1ba6e829c",
+      "onnx_url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/lfcc_lcnn/model.onnx",
+      "onnx_sha256": "d631c2d5d05801ff7d18e0ddf54469314e06722fac4fcb13fcc049fc6f646a5b"
     },
     "rawnet2": {
-      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/rawnet2/best.pth",
-      "sha256": "8d188c57d634c5cd03344c10f935e9a4e1c6356e4f46ea46d8a80a8019cbb8c3"
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/rawnet2/best.pth",
+      "sha256": "8d188c57d634c5cd03344c10f935e9a4e1c6356e4f46ea46d8a80a8019cbb8c3",
+      "onnx_url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/rawnet2/model.onnx",
+      "onnx_sha256": "1f682a0b56e186fbde7d250d29fcf2220d0a7af894ae3f1c9f14b1ed77a5dff4"
     },
     "xlsr_aasist": {
-      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/main/xlsr_aasist/best.pth",
+      "url": "https://huggingface.co/Palind/voxguard-weights/resolve/76386419267c5b94c9a8b1ea4f3ab772d1413fd6/xlsr_aasist/best.pth",
       "sha256": "075f2d2d39f8bc867660f133e1f38e6888ae59aeff53f4c9fa933a284249fe6c"
     }
-  }
+  },
+  "revision": "76386419267c5b94c9a8b1ea4f3ab772d1413fd6"
 }

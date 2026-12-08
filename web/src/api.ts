@@ -87,7 +87,7 @@ export interface AnalysisResult {
       summary: string;
     } | null;
     timeline: {
-      model_id: ModelId;
+      model_id: ModelId | 'lfcc_rawnet2_consensus';
       window_sec: number;
       hop_sec: number;
       segments: { start_sec: number; end_sec: number; spoof_probability: number }[];

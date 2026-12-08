@@ -59,67 +59,81 @@ voxguard/
 
 ## Quick Start
 
-### 1. Clone and Initialize Hooks
+### 1. Get the source
 
 ```bash
 git clone https://github.com/Palind-Rome/voxguard.git
 cd voxguard
-make setup
 ```
 
-### 2. Create Python Environment
+### 2. Install the Python environment
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
-pip install --upgrade pip
-pip install -e ".[dev]"
+python -m pip install -e ".[ssl]"
 ```
 
-### 3. Run Local Checks
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
+Run the following commands from the repository root. For CUDA inference, install a
+CUDA-enabled PyTorch build compatible with the local driver.
+
+### 3. Download the trained detectors
 
 ```bash
-make check-docs
-make check-python
+python -m training.download_weights --manifest training/weights_manifest.json
 ```
 
-### 4. Start the inference API
+The downloader fetches four checkpoints from the pinned Hugging Face release,
+verifies their SHA-256 digests, and reuses verified files in `checkpoints/`.
+The largest download is the 1.26 GB XLS-R model. A verified installation can
+run offline. [Published checkpoints and model card](https://huggingface.co/Palind/voxguard-weights)
 
-From the repository root with the virtual environment active, run:
+### 4. Open the Acoustic Forensics Studio
 
 ```bash
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+python scripts/run_demo.py
 ```
 
-Open [the interactive API documentation](http://127.0.0.1:8000/docs) to try the
-endpoints. The default `mock` mode needs no checkpoints. Scores, explanations,
-presets and benchmark figures in this mode are synthetic demonstration data.
+The launcher verifies and warms up all four detectors before serving requests.
+Open the [Studio](http://127.0.0.1:8000/) or [API explorer](http://127.0.0.1:8000/docs).
+FastAPI serves the bundled interface, eleven curated audio presets and the
+published benchmark on the same port. Select a preset, drop a file or allow
+microphone access on localhost. `make demo` starts the same application.
 
 ```bash
 curl http://127.0.0.1:8000/api/health
-curl http://127.0.0.1:8000/api/samples
-curl -F "file=@clip.wav" -F "models=lfcc_lcnn,xlsr_aasist" http://127.0.0.1:8000/api/analyze
+curl -F "sample_id=partial_clause_splice" http://127.0.0.1:8000/api/analyze
 ```
 
-Set `VOXGUARD_MODE=live` to require a trained inference backend. Startup fails
-with an English diagnostic if the live engine or its checkpoints are unavailable.
+`--mode mock` starts a clearly labelled synthetic demonstration without
+checkpoints. `--port` changes the listening port. Live inference selects CUDA
+when available and otherwise uses CPU. Set `VOXGUARD_DEVICE=cpu` to force CPU,
+or `VOXGUARD_WEIGHTS_DIR` to use a different checkpoint directory.
+For ONNX baseline inference, add `--include-onnx` to the download command,
+install `onnxruntime` (CPU) or `onnxruntime-gpu` (CUDA) and set
+`VOXGUARD_RUNTIME=onnx`. XLS-R and LCNN gradient attribution use PyTorch.
 
-### 5. Open the Acoustic Forensics Studio
+To measure the warmed PyTorch engine on a presentation GPU, run
+`python -m scripts.measure_demo --device cuda`. It reports median and p95
+forward latency per detector for 20 passes on one four-second clip.
 
-Keep the API running on port 8000. In a second terminal with Node.js 20.19+
-or a current LTS release, start the development UI:
+### 5. Develop and test
+
+Install contributor dependencies to run the Python suite. For frontend work,
+keep FastAPI on port 8000 and use Node.js 20.19+ to run the Vite server.
 
 ```bash
+python -m pip install -e ".[dev,evaluation]"
+python -m pytest -q
 cd web
 npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite (normally `http://localhost:5173`).
-Choose a preset, drop an audio file, or grant microphone access on localhost
-to record a clip. The verdict shows the active inference mode. Interactive
-controls use WebGL2 when available and CSS glass styling otherwise.
-Run `make check-web` from the repository root to typecheck and build the studio.
+Run `make check-web` from the repository root to typecheck and build `web/dist/`.
+After UI changes, run `npm run bundle:demo` in `web/` to refresh the bundled
+Python-only interface under `backend/static/`.
 
 ---
 

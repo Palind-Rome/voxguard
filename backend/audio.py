@@ -1,6 +1,7 @@
 """Decode bounded uploads for inference and provide playable demo presets."""
 
 import io
+import json
 import math
 import wave
 from functools import lru_cache
@@ -111,27 +112,41 @@ def _mock_wav(sample_id: str) -> bytes:
     return output.getvalue()
 
 
-def _audio_files() -> dict[str, Path]:
-    return {
-        path.stem: path
+def _curated_samples() -> dict[str, tuple[Sample, Path]]:
+    files = {
+        path.name: path
         for path in sorted(SAMPLES_DIR.glob("*"))
         if path.suffix.lower() in FORMATS and path.is_file() and not path.is_symlink()
     }
+    manifest = SAMPLES_DIR / "manifest.json"
+    rows = json.loads(manifest.read_text(encoding="utf-8"))["samples"] if manifest.is_file() else []
+    listed = {row["file"] for row in rows}
+    # Keep locally added presets available even when they have no annotated metadata.
+    rows.extend(
+        {"id": path.stem, "file": path.name} for path in files.values() if path.name not in listed
+    )
+    catalog = {}
+    for row in rows:
+        path = files.get(row["file"])
+        if path is None:
+            raise RuntimeError(f"Missing or unsupported curated audio file: {row['file']}")
+        sample_id = row["id"]
+        if sample_id in catalog or sample_id in _MOCK_PRESETS:
+            raise RuntimeError(f"Duplicate audio preset ID: {sample_id}")
+        sample = Sample(
+            id=sample_id,
+            title=sample_id.replace("_", " "),
+            description=row.get("description", "Curated audio preset."),
+            duration_sec=row.get("duration_sec"),
+            audio_url=f"/api/samples/{sample_id}/audio",
+            ground_truth_intervals=row.get("ground_truth_spoof_intervals", []),
+        )
+        catalog[sample_id] = sample, path
+    return catalog
 
 
 def list_samples(mode: str) -> list[Sample]:
-    samples = []
-    for sample_id in _audio_files():
-        samples.append(
-            Sample(
-                id=sample_id,
-                title=sample_id.replace("_", " "),
-                description="Curated audio preset.",
-                duration_sec=None,
-                audio_url=f"/api/samples/{sample_id}/audio",
-                ground_truth_intervals=[],
-            )
-        )
+    samples = [sample for sample, _ in _curated_samples().values()]
     if mode == "mock":
         for sample_id, (title, description) in _MOCK_PRESETS.items():
             intervals = (
@@ -153,9 +168,10 @@ def list_samples(mode: str) -> list[Sample]:
 def read_sample(mode: str, sample_id: str) -> tuple[str, bytes, str]:
     if mode == "mock" and sample_id in _MOCK_PRESETS:
         return sample_id + ".wav", _mock_wav(sample_id), "audio/wav"
-    path = _audio_files().get(sample_id)
-    if path is None:
+    preset = _curated_samples().get(sample_id)
+    if preset is None:
         raise HTTPException(404, "Audio preset not found.")
+    _, path = preset
     with path.open("rb") as source:
         data = source.read(MAX_AUDIO_BYTES + 1)
     if len(data) > MAX_AUDIO_BYTES:

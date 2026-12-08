@@ -150,6 +150,15 @@ estimated from adjacent window centers after smoothing; the last timestamp is
 clipped to the original recording. Interpret a flagged interval as a region for
 listening and inspection.
 
+In live mode, selecting both `lfcc_lcnn` and `rawnet2` enables a conservative
+localization view. Its `timeline.model_id` is `lfcc_rawnet2_consensus`. For each
+window, `spoof_probability` is the lower of the two detectors' spoof probabilities.
+The existing temporal smoother and 0.5 threshold operate on those values. A
+high score therefore requires both the cepstral and waveform detectors to agree.
+This score can miss an insertion when either detector gives it little weight.
+To inspect either detector independently, request its model ID alone. The
+whole-clip verdict and the four model-arena scores keep their existing meanings.
+
 ## 4. Benchmark Dashboard Response (`GET /api/benchmarks`)
 
 `min_tdcf` is nullable when the dataset has no corresponding reference ASV

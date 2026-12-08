@@ -1,9 +1,6 @@
 """Deterministic signal-derived demo fixtures; no trained detector is used."""
 
-import base64
-import io
 import math
-import wave
 from functools import lru_cache
 from statistics import NormalDist
 from typing import get_args
@@ -14,10 +11,10 @@ import torch
 from voxguard.data import SAMPLE_RATE, apply_distortion, fixed_window, sliding_windows
 
 from .mock_plots import benchmark_png, gradcam, spectrum
+from .results import audio_meta, primary_verdict
 from .schemas import (
     MODEL_NAMES,
     AnalysisResponse,
-    AudioMeta,
     BenchmarkResponse,
     BenchmarkRow,
     CorpusRow,
@@ -30,19 +27,10 @@ from .schemas import (
     RobustnessRow,
     Segment,
     Timeline,
-    Verdict,
 )
 
 LATENCIES = dict(zip(MODEL_NAMES, [8.4, 10.2, 19.1, 96.0]))
 EER = dict(zip(MODEL_NAMES, [11.2, 7.4, 5.8, 3.2]))
-
-
-def _wav_url(audio):
-    output = io.BytesIO()
-    with wave.open(output, "wb") as stream:
-        stream.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
-        stream.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
-    return "data:audio/wav;base64," + base64.b64encode(output.getvalue()).decode("ascii")
 
 
 def _risk(power):
@@ -134,24 +122,10 @@ class MockEngine:
                     mode="mock",
                 )
             )
-        primary = next(s for key in reversed(MODEL_NAMES) for s in scores if s.model_id == key)
-        p = primary.spoof_probability
+        verdict = primary_verdict(scores)
         return AnalysisResponse(
-            audio_meta=AudioMeta(
-                filename=filename,
-                sample_rate=SAMPLE_RATE,
-                duration_sec=duration,
-                distortion_applied=distortion,
-                processed_audio_base64=_wav_url(processed),
-            ),
-            verdict=Verdict(
-                primary_model_id=primary.model_id,
-                label=primary.label,
-                threshold=0.5,
-                spoof_probability=p,
-                bonafide_probability=primary.bonafide_probability,
-                risk_level="high" if p >= 0.75 else "medium" if p >= 0.4 else "low",
-            ),
+            audio_meta=audio_meta(processed, filename, distortion),
+            verdict=verdict,
             model_results=scores,
             explainability=Explainability(
                 gradcam=gradcam(
@@ -162,7 +136,7 @@ class MockEngine:
                 if include_gradcam and any(k.endswith("lcnn") for k in models)
                 else None,
                 timeline=_timeline(
-                    waveform, "lfcc_lcnn" if "lfcc_lcnn" in models else primary.model_id
+                    waveform, "lfcc_lcnn" if "lfcc_lcnn" in models else verdict.primary_model_id
                 )
                 if include_timeline
                 else None,
