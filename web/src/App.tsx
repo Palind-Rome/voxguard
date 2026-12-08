@@ -5,6 +5,12 @@ import type { AnalysisResult, Mode, Sample } from "./api";
 import { Microphone } from "./Microphone";
 import { GlassButton } from "./vendor/liquid-glass/glass-button";
 import { GlassCard } from "./vendor/liquid-glass/glass-card";
+import { SpoofTimeline } from "./components/SpoofTimeline";
+import { ForensicSpectrogram } from "./components/ForensicSpectrogram";
+import { ModelArena } from "./components/ModelArena";
+import { DistortionLab } from "./components/DistortionLab";
+import { BenchmarkDashboard } from "./components/BenchmarkDashboard";
+import type { AudioSource } from "./api";
 
 type Tab = "Upload" | "Microphone" | "Presets";
 type Input =
@@ -36,44 +42,8 @@ function Datum({ label, children }: { label: string; children: ReactNode }) {
   return <div className="vg-datum"><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
-// The API supplies mono PCM16 WAV. Draw min/max envelopes from its actual samples.
-function wavEnvelope(uri: string) {
-  if (!uri.startsWith("data:audio/wav;base64,")) return "";
-  try {
-    const bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), c => c.charCodeAt(0));
-    const view = new DataView(bytes.buffer);
-    let pcm = false;
-    for (let p = 12; p + 8 <= view.byteLength;) {
-      const tag = view.getUint32(p);
-      const length = view.getUint32(p + 4, true);
-      const start = p + 8;
-      if (length > view.byteLength - start) break;
-      if (tag === 0x666d7420 && length >= 16) {
-        pcm = view.getUint16(start, true) === 1 && view.getUint16(start + 2, true) === 1 && view.getUint16(start + 14, true) === 16;
-      }
-      if (tag === 0x64617461 && pcm) {
-        const samples = Math.floor(length / 2);
-        const bars = Math.min(260, samples);
-        const segments = [];
-        for (let b = 0; b < bars; b++) {
-          let low = 0, high = 0;
-          for (let i = Math.floor(b * samples / bars); i < Math.floor((b + 1) * samples / bars); i++) {
-            const v = view.getInt16(start + i * 2, true);
-            low = Math.min(low, v);
-            high = Math.max(high, v);
-          }
-          const x = ((b + 0.5) * 520 / bars).toFixed(2);
-          segments.push(`M${x},${(51 - 49 * high / 32768).toFixed(2)}V${(51 - 49 * low / 32768).toFixed(2)}`);
-        }
-        return segments.join("");
-      }
-      p = start + length + length % 2;
-    }
-  } catch { /* Keep native playback available if a live engine returns another WAV encoding. */ }
-  return "";
-}
 
-function SignalPreview({ source, report, busy }: { source: Input | null; report: Report | null; busy: boolean }) {
+function SignalPreview({ source, busy }: { source: Input | null; busy: boolean }) {
   const [objectUrl, setObjectUrl] = useState<{ file: File; url: string } | null>(null);
   const file = source && "file" in source ? source.file : null;
   useEffect(() => {
@@ -82,25 +52,21 @@ function SignalPreview({ source, report, busy }: { source: Input | null; report:
     setObjectUrl({ file, url });
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  const meta = report?.result.audio_meta;
-  const playback = meta?.processed_audio_base64 ?? (source?.tab === "Presets" ? source.sample.audio_url : file && objectUrl?.file === file ? objectUrl.url : undefined);
-  const duration = meta?.duration_sec ?? (source?.tab === "Presets" ? source.sample.duration_sec : undefined);
-  const envelope = useMemo(() => meta ? wavEnvelope(meta.processed_audio_base64) : "", [meta]);
-  const name = meta?.filename ?? (source?.tab === "Presets" ? source.sample.title : file?.name);
+  const playback = source?.tab === "Presets" ? source.sample.audio_url : file && objectUrl?.file === file ? objectUrl.url : undefined;
+  const duration = source?.tab === "Presets" ? source.sample.duration_sec : undefined;
+  const name = source?.tab === "Presets" ? source.sample.title : file?.name;
   return <section className="vg-panel vg-preview" aria-labelledby="signal-heading">
-    <div className="vg-panel-head"><h2 id="signal-heading"><Icon name="signal"/>Signal preview</h2><span className="vg-small-label">{meta ? "Processed audio" : source ? "Source audio" : "No input"}</span></div>
+    <div className="vg-panel-head"><h2 id="signal-heading"><Icon name="signal"/>Signal preview</h2><span className="vg-small-label">{source ? "Source audio" : "No input"}</span></div>
     <div className="vg-preview-body">
       <div className="vg-scope">
         <div className="vg-scope-caption"><span>AMPLITUDE</span><span>±1.0</span></div>
-        {envelope ? <svg className="vg-wave" viewBox="0 0 520 102" preserveAspectRatio="none" role="img" aria-label="Processed audio waveform"><path d="M0 51H520" stroke="currentColor" opacity=".32"/><path d={envelope} stroke="currentColor" strokeWidth="1.6" fill="none"/></svg> :
-          <div className="vg-scope-idle"><Icon name="crosshair" size={32}/><span>{busy ? "Processing signal" : source ? "Awaiting analysis" : "Waiting for audio"}</span></div>}
+        <div className="vg-scope-idle"><Icon name="crosshair" size={32}/><span>{busy ? "Processing signal" : source ? "Awaiting analysis" : "Waiting for audio"}</span></div>
         <div className="vg-time-axis"><span>0.00 s</span><span>{duration != null ? `${duration.toFixed(2)} s` : "— s"}</span></div>
       </div>
       {playback && <audio key={playback.slice(0, 80) + name} src={playback} controls preload="metadata" aria-label="Audio preview"/>}
       <dl className="vg-source-meta">
         <Datum label="File">{name ?? "—"}</Datum>
         <Datum label="Duration">{duration != null ? `${duration.toFixed(2)} s` : "—"}</Datum>
-        <Datum label="Sample rate">{meta ? `${(meta.sample_rate / 1000).toLocaleString("en-US")} kHz` : "—"}</Datum>
       </dl>
     </div>
   </section>;
@@ -127,7 +93,14 @@ function VerdictHud({ report, mode, busy }: { report: Report | null; mode?: Mode
 export default function App() {
   const [tab, setTab] = useState<Tab>("Upload");
   const [source, setSource] = useState<Input | null>(null);
-  const [report, setReport] = useState<Report | null>(null);
+  const [baseline, setBaseline] = useState<Report | null>(null);
+  const [transformed, setTransformed] = useState<Report | null>(null);
+  const [view, setView] = useState<"studio" | "benchmarks">("studio");
+  const report = transformed ?? baseline;
+  const audioSource = useMemo<AudioSource | null>(() => {
+    if (!source) return null;
+    return "file" in source ? { file: source.file } : { sampleId: source.sample.id };
+  }, [source]);
   const [health, setHealth] = useState<Health | null>(null);
   const [offline, setOffline] = useState(false);
   const [samples, setSamples] = useState<Sample[] | null>(null);
@@ -158,7 +131,8 @@ export default function App() {
   }
   function reset() {
     cancel();
-    setReport(null);
+    setBaseline(null);
+    setTransformed(null);
     setSource(null);
     setError("");
     setDragging(false);
@@ -166,7 +140,8 @@ export default function App() {
   async function run(input: Input) {
     cancel();
     setSource(input);
-    setReport(null);
+    setBaseline(null);
+    setTransformed(null);
     setError("");
     if ("file" in input) {
       const file = input.file;
@@ -178,7 +153,7 @@ export default function App() {
     setBusy(true);
     try {
       const result = await analyze("file" in input ? { file: input.file } : { sampleId: input.sample.id }, {}, request.signal);
-      if (!request.signal.aborted) setReport(result);
+      if (!request.signal.aborted) setBaseline(result);
     } catch (e) {
       if (!request.signal.aborted) setError(message(e));
     } finally {
@@ -189,11 +164,16 @@ export default function App() {
   return <div className="vg-studio">
     <header className="vg-top"><div className="vg-top-inner">
       <div className="vg-identity"><span className="vg-logo" aria-hidden="true"><i/><i/><i/><i/></span>VoxGuard</div>
+      <nav className="vg-nav" aria-label="Workspace">
+        <button type="button" aria-pressed={view === "studio"} onClick={() => setView("studio")}>Studio</button>
+        <button type="button" aria-pressed={view === "benchmarks"} onClick={() => { setTransformed(null); setView("benchmarks"); }}>Benchmarks</button>
+      </nav>
       <div className="vg-service"><span className={`vg-dot ${health ? "on" : ""}`}/>{health ? "API online" : offline ? "API offline" : "Connecting"}{health && <span className="vg-device">{health.device.toUpperCase()}</span>}
         {offline && <button type="button" onClick={() => setConnectionAttempt(x => x + 1)}>Retry</button>}
       </div>
     </div></header>
     <main className="vg-main">
+      {view === "benchmarks" ? <BenchmarkDashboard/> : <>
       <div className="vg-intro"><h1>Acoustic Forensics Studio</h1><p>Analyze speech recordings for evidence of synthetic or altered audio.</p></div>
       <VerdictHud report={report} busy={busy} mode={health?.mode}/>
       <div className="vg-workbench">
@@ -219,9 +199,15 @@ export default function App() {
             </div>
           </div>
         </section>
-        <SignalPreview source={source} report={report} busy={busy}/>
+        {report ? <SpoofTimeline result={report.result}/> : <SignalPreview source={source} busy={busy}/>}
       </div>
       {report && <div className="vg-model-note"><Icon name="crosshair" size={16}/><span>Primary detector</span><strong>{report.result.model_results.find(m => m.model_id === report.result.verdict.primary_model_id)?.display_name ?? report.result.verdict.primary_model_id}</strong>{report.result.model_results[0]?.mode === "mock" && <em>Simulated results</em>}</div>}
+      {report && baseline && audioSource && <div className="vg-evidence">
+        <ModelArena result={report.result}/>
+        <DistortionLab source={audioSource} baseline={baseline.result} onReport={setTransformed}/>
+        <ForensicSpectrogram result={report.result}/>
+      </div>}
+      </>}
     </main>
   </div>;
 }

@@ -1,0 +1,26 @@
+.vg-benchmark { min-width: 0; }
+.vg-benchmark-body { display: grid; gap: 16px; min-width: 0; padding: clamp(14px, 2vw, 22px); }
+.vg-benchmark-controls, .vg-benchmark-controls [role="group"], .vg-benchmark-controls label,
+.vg-benchmark-message { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vg-benchmark-controls { justify-content: space-between; }
+.vg-benchmark-controls button, .vg-benchmark-controls select {
+  padding: 6px 9px; border: 1px solid #405562; border-radius: 6px; background: #11232e; color: var(--ink);
+  cursor: pointer; font-size: 13px;
+}
+.vg-benchmark-controls button[aria-pressed="true"] { border-color: #69b9a3; color: #b7f4dd; background: #213d3b; }
+.vg-benchmark-controls label, .vg-benchmark-note, .vg-benchmark-message { font-size: 13px; color: var(--muted); }
+.vg-benchmark-message { margin: 0; padding: 16px; }
+.vg-benchmark-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.vg-benchmark table { border-collapse: collapse; width: 100%; font: 12px/1.5 var(--mono); }
+.vg-benchmark caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vg-benchmark th, .vg-benchmark td { padding: 8px 12px; white-space: nowrap; text-align: right; }
+.vg-benchmark th:first-child { text-align: left; }
+.vg-benchmark thead th { background: #10212c; color: #c1d1d7; font-weight: 500; }
+.vg-benchmark tbody tr { border-top: 1px solid var(--line); }
+.vg-benchmark tbody th { font: 580 13px/1.5 system-ui, sans-serif; }
+.vg-benchmark-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.vg-benchmark-figure { display: flex; flex-direction: column; gap: 7px; margin: 0; min-width: 0; }
+.vg-benchmark-figure a { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+.vg-benchmark-figure img { display: block; width: 100%; height: auto; }
+.vg-benchmark-figure p, .vg-benchmark-note { margin: 0; }
+.vg-benchmark-figure figcaption { font-size: 12px; color: var(--text); }

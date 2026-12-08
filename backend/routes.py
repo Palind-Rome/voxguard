@@ -63,8 +63,6 @@ def create_router(predictor: Predictor) -> APIRouter:
 
     @router.get("/benchmarks/figures/{filename}")
     def benchmark_figure(filename: str):
-        if filename not in {"det_curve.png", "roc_curve.png", "robustness_degradation.png"}:
-            raise HTTPException(404, "Benchmark figure not found.")
         try:
             data = predictor.figure(filename)
         except (KeyError, FileNotFoundError) as error:

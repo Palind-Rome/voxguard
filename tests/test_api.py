@@ -2,10 +2,12 @@
 
 import base64
 import io
+import json
 import math
 import struct
 import sys
 import wave
+from types import SimpleNamespace
 
 import av
 import numpy as np
@@ -15,6 +17,7 @@ from fastapi.testclient import TestClient
 from backend.audio import decode_audio
 from backend.main import create_app
 from voxguard.data.audio import load_audio
+from voxguard.inference.predictor import Predictor
 
 MODEL_IDS = {"mfcc_lcnn", "lfcc_lcnn", "rawnet2", "xlsr_aasist"}
 PNG_HEADER = b"\x89PNG\r\n\x1a\n"
@@ -300,3 +303,23 @@ def test_mock_benchmarks_and_figure_links(client):
         assert figure.headers["content-type"].startswith("image/png")
         assert figure.content.startswith(PNG_HEADER)
     assert client.get("/api/benchmarks/figures/no-such-figure.png").status_code == 404
+
+
+def test_dashboard_accepts_partial_published_figures(client, tmp_path):
+    fixture = client.get("/api/benchmarks").json()
+    fixture["mode"] = "live"
+    fixture["robustness_table"][0]["dataset"] = "in_the_wild"
+    fixture["robustness_table"][0]["min_tdcf"] = None
+    fixture["figures"] = {"cross_corpus": "/api/benchmarks/figures/cross_corpus_eer.png"}
+    (tmp_path / "benchmark_summary.json").write_text(json.dumps(fixture), encoding="utf8")
+    figures = tmp_path / "figures"
+    figures.mkdir()
+    (figures / "cross_corpus_eer.png").write_bytes(PNG_HEADER)
+    reader = Predictor("live", live_factory=lambda: SimpleNamespace(device="cpu"), benchmark_dir=tmp_path)
+    result = reader.benchmarks()
+    assert result.figures.roc_curve is None
+    assert result.robustness_table[0].dataset == "in_the_wild"
+    assert result.robustness_table[0].min_tdcf is None
+    assert reader.figure("cross_corpus_eer.png") == PNG_HEADER
+    with pytest.raises(FileNotFoundError):
+        reader.figure("unlisted.png")

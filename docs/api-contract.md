@@ -159,6 +159,12 @@ summary. EER and AUC remain available. Benchmark figure files live under
 
 Backed by `experiments/outputs/benchmark_summary.json` (or deterministic placeholder in `mock` mode):
 
+The evaluator publishes the figures available for the selected datasets and
+conditions. A partial run may omit a figure or return its URL as null. The
+optional `cross_corpus` figure is served at
+`/api/benchmarks/figures/cross_corpus_eer.png`. Robustness rows can include
+a `dataset` identifier. A null `min_tdcf` denotes an unavailable measurement.
+
 ```json
 {
   "mode": "live",
