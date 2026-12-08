@@ -131,6 +131,11 @@ Response (`200 OK`, `application/json`):
 
 ## 4. Benchmark Dashboard Response (`GET /api/benchmarks`)
 
+`min_tdcf` is nullable when the dataset has no corresponding reference ASV
+operating-point error rates. Such rows include `tdcf_status` in the exported
+summary. EER and AUC remain available. Benchmark figure files live under
+`experiments/outputs/figures/` and use the URLs shown below.
+
 Backed by `experiments/outputs/benchmark_summary.json` (or deterministic placeholder in `mock` mode):
 
 ```json
