@@ -23,7 +23,7 @@ import torch
 from experiments.evaluate import file_sha256
 from voxguard.data import load_audio
 
-FIELDS = ["file", "label", "generator", "voice", "text", "status", "sha256", "source", "created_utc"]
+FIELDS = ["file", "label", "generator", "voice", "region", "text", "status", "sha256", "source", "created_utc"]
 TEXTS = [
     "Please transfer fifty dollars to the savings account before Friday afternoon.",
     "The appointment has moved to Tuesday morning at half past nine.",
@@ -142,6 +142,8 @@ def generate(manifest, output_dir, *, provider="azure", source_dir=None, limit=N
         sf.write(path, waveform.numpy(), 16000, subtype="PCM_16")
         row.update(status="ready", sha256=file_sha256(path),
                    created_utc=datetime.now(timezone.utc).isoformat())
+        if provider == "azure":
+            row["region"] = region
         write_manifest(manifest, rows)
         print(f"Generated and verified {row['file']}", flush=True)
     return plan
