@@ -8,6 +8,7 @@ import hashlib
 import json
 import platform
 import time
+import zipfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -36,20 +37,28 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def load_detector(checkpoint_path, device="cpu"):
+def load_detector(checkpoint_path, device="cpu", *, mmap=False):
     """Restore architecture metadata and tensors without downloading an SSL backbone."""
     path = Path(checkpoint_path)
     if not path.is_file():
         raise FileNotFoundError(f"Checkpoint does not exist: {path}")
-    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    # Older torch.save archives cannot be memory-mapped.
+    mapped = mmap and zipfile.is_zipfile(path)
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True, mmap=mapped)
     for field in ("model_id", "model_kwargs", "model_state_dict", "epoch"):
         if field not in checkpoint:
             raise ValueError(f"Checkpoint is missing required metadata: {field}")
     kwargs = dict(checkpoint["model_kwargs"])
     if checkpoint["model_id"] == "xlsr_aasist":
         kwargs["pretrained"] = False
-    model = build_model(checkpoint["model_id"], **kwargs)
-    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    # The 300M backbone's parameters are entirely restored by state_dict. Build
+    # its shapes on the meta device to avoid allocating another full CPU copy.
+    if mapped and checkpoint["model_id"] == "xlsr_aasist":
+        with torch.device("meta"):
+            model = build_model(checkpoint["model_id"], **kwargs)
+    else:
+        model = build_model(checkpoint["model_id"], **kwargs)
+    model.load_state_dict(checkpoint["model_state_dict"], strict=True, assign=mapped)
     return model.to(device).eval(), checkpoint
 
 

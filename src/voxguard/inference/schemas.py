@@ -76,7 +76,7 @@ class FlaggedInterval(BaseModel):
 
 
 class Timeline(BaseModel):
-    model_id: ModelId
+    model_id: ModelId | Literal["lfcc_rawnet2_consensus"]
     window_sec: float
     hop_sec: float
     flagged_intervals: list[FlaggedInterval]

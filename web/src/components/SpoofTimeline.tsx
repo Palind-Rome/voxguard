@@ -41,6 +41,8 @@ export function SpoofTimeline({ result }: { result: AnalysisResult }) {
   const [error, setError] = useState("");
   const meta = result.audio_meta;
   const timeline = result.explainability.timeline;
+  const corroborated = timeline?.model_id === "lfcc_rawnet2_consensus";
+  const detectorName = result.model_results.find(row => row.model_id === timeline?.model_id)?.display_name;
   const duration = meta.duration_sec;
   const points = useMemo(() => riskPoints(timeline), [timeline]);
   const peaks = useMemo(() => riskPeaks(points, timeline), [points, timeline]);
@@ -120,7 +122,7 @@ export function SpoofTimeline({ result }: { result: AnalysisResult }) {
           <div ref={container} className="tl-wave" aria-label="Processed waveform"/>
           <div ref={mediaHost}/>
           {timeline && points.length > 0 && <>
-            <div className="tl-axis-label tl-risk-label"><span>Spoof probability</span><span>0–100%</span></div>
+            <div className="tl-axis-label tl-risk-label"><span>{corroborated ? "Lower spoof probability · LFCC + LCNN and RawNet2" : `Spoof probability · ${detectorName ?? timeline.model_id}`}</span><span>0–100%</span></div>
             <div className="tl-risk-chart">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
                 aria-label="Window spoof probabilities over time with flagged regions shaded red">

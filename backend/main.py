@@ -1,10 +1,13 @@
 """Start the local service with uvicorn backend.main:app."""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from time import perf_counter
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from voxguard.inference.predictor import Predictor
@@ -12,8 +15,20 @@ from voxguard.inference.predictor import Predictor
 from .audio import decode_audio, read_sample
 from .routes import create_router
 
+WEB_DIST = Path(__file__).resolve().parents[1] / "web/dist"
+BUNDLED_FRONTEND = Path(__file__).resolve().parent / "static"
+
+
+def frontend_directory() -> Path:
+    """Use a local Vite build when present, otherwise serve the bundled Studio."""
+    for directory in (WEB_DIST, BUNDLED_FRONTEND):
+        if (directory / "index.html").is_file() and (directory / "assets").is_dir():
+            return directory
+    raise RuntimeError("Studio assets are missing. Restore backend/static or build the web app.")
+
 
 def create_app(mode: str | None = None) -> FastAPI:
+    frontend = frontend_directory()
     predictor = Predictor(mode)
 
     def warm_mock():
@@ -43,6 +58,13 @@ def create_app(mode: str | None = None) -> FastAPI:
         return response
 
     application.include_router(create_router(predictor))
+    application.mount("/assets", StaticFiles(directory=frontend / "assets"), name="studio_assets")
+
+    @application.get("/", include_in_schema=False)
+    @application.get("/index.html", include_in_schema=False)
+    def studio():
+        return FileResponse(frontend / "index.html")
+
     return application
 
 

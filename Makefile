@@ -1,9 +1,14 @@
-.PHONY: setup my-issues board brief check-docs check-python check-web
+.PHONY: setup my-issues board brief check-docs check-python check-web demo
+
+PYTHON ?= python
 
 setup:
 	git config core.hooksPath .githooks
 	chmod +x .githooks/commit-msg scripts/workflow.mjs
 	@echo "✓ Local commit-msg hook and workflow CLI enabled."
+
+demo:
+	$(PYTHON) scripts/run_demo.py $(DEMO_ARGS)
 
 my-issues:
 	node scripts/workflow.mjs my-issues
