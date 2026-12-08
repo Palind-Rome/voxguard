@@ -8,7 +8,13 @@ version = "0.1.0"
 description = "VoxGuard: An Explainable Audio Deepfake Detection System Combining High-Frequency Acoustic Artifacts and Self-Supervised Speech Representations"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+  "torch>=2.2",
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "soundfile>=0.12",
+  "imageio-ffmpeg>=0.5",
+]
 
 [project.optional-dependencies]
 dev = [
