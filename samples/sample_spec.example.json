@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {"id": "human_1", "source": "data/demo_sources/human_1.wav", "label": "bonafide", "description": "Human statement about a payment."},
+    {"id": "human_2", "source": "data/demo_sources/human_2.wav", "label": "bonafide", "description": "Human statement about a meeting date."},
+    {"id": "azure_1", "source": "data/modern_tts/azure_001.wav", "label": "spoof", "generator": "azure_tts", "description": "Azure neural TTS, Jenny voice."},
+    {"id": "azure_2", "source": "data/modern_tts/azure_021.wav", "label": "spoof", "generator": "azure_tts", "description": "Azure neural TTS, Guy voice."},
+    {"id": "partial_payment", "source": "data/demo_sources/human_1.wav", "replacement_source": "data/demo_sources/synthetic_amount.wav", "operation": "splice", "start_sec": null, "end_sec": null, "label": "spoof", "generator": "human_plus_azure", "description": "Synthetic amount inserted into human speech; measure source boundaries before building."},
+    {"id": "partial_date", "source": "data/demo_sources/human_2.wav", "replacement_source": "data/demo_sources/synthetic_date.wav", "operation": "splice", "start_sec": null, "end_sec": null, "label": "spoof", "generator": "human_plus_azure", "description": "Synthetic date inserted into human speech; measure source boundaries before building."},
+    {"id": "azure_phone", "source": "data/modern_tts/azure_001.wav", "operation": "distort", "distortion": "telephony_8k", "label": "spoof", "generator": "azure_tts", "description": "Synthetic speech after an 8 kHz bandwidth bottleneck."},
+    {"id": "azure_noise", "source": "data/modern_tts/azure_021.wav", "operation": "distort", "distortion": "noise_10db", "label": "spoof", "generator": "azure_tts", "description": "Synthetic speech with seeded 10 dB additive noise."}
+  ]
+}
