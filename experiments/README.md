@@ -41,3 +41,25 @@ Plots use English labels and 300 DPI PNG output. The dashboard summary follows
 The plotting tool rejects mock-mode inputs and duplicate experiment cells. Raw
 score arrays stay in the ignored `outputs/raw/` directory; generated summary/tables/
 figures may be committed after the full benchmark has run.
+
+## Full matrix execution
+
+```sh
+python -m experiments.run_full_benchmark --plan
+python -m experiments.run_full_benchmark --checkpoint-dir checkpoints \
+  --la-root /data/LA --wild-root /data/in-the-wild \
+  --modern-root data/modern_eval --modern-manifest data/modern_eval/manifest.csv \
+  --asv-rates /data/la_reference_asv_rates.json --device cuda --batch-size 16
+```
+
+The plan prints 28 cells without data, weights or GPU work: four models, five
+ASVspoof conditions and two clean cross-corpus tests. Execution requires all four
+trained checkpoints and both classes in every corpus. Metadata-only preflight
+checks all corpus paths before inference. Pending synthesis rows and changed
+audio checksums are rejected. Per-cell JSON/CSV is written under `outputs/raw/`;
+the completed run builds dashboard JSON, CSV tables and 300 DPI figures. An
+existing run requires a new output directory or explicit `--overwrite`.
+
+The GPU teammate executes this command after #8/#9 training and #25 data
+preparation. Publish the measured summary/tables/figures with `run_config.json`;
+keep corpus audio, large checkpoints and trial-level raw files outside Git.

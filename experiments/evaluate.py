@@ -59,10 +59,14 @@ def manifest_dataset(root, manifest):
     seen = set()
     with Path(manifest).open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
+            if row.get("status", "ready") != "ready":
+                raise ValueError("The evaluation manifest contains pending generation trials.")
             path = (root / row["file"]).resolve()
             if not path.is_relative_to(root) or path in seen:
                 raise ValueError("Manifest paths must be unique and contained in the data root.")
             seen.add(path)
+            if row.get("sha256") and file_sha256(path) != row["sha256"]:
+                raise ValueError(f"Evaluation audio checksum mismatch: {path.name}")
             records.append(AudioRecord(path, path.stem, parse_label(row["label"]),
                                        row.get("speaker", ""), row.get("generator", "")))
     return AudioDataset(records)
