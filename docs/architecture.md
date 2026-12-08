@@ -90,9 +90,9 @@ flowchart TB
 
 | Member | Track | Owned Directories |
 | --- | --- | --- |
-| `@Palind-Rome` | Core Models, Training, Explainability & Report Ch.3/5 + Packaging | `src/voxguard/features/`, `src/voxguard/models/`, `src/voxguard/explain/`, `training/`, `scripts/package_submission.sh` |
-| `@jyybacpg` | Audio Pipeline, Modern TTS/Partial-Spoof Data, Benchmarks & Report Ch.1/2/4 | `src/voxguard/data/`, `experiments/`, `samples/` |
-| `@Aphrody-Dy` | Unified Inference API, FastAPI Backend, Liquid Glass Demo UI & Defense Slides | `src/voxguard/inference/`, `backend/`, `web/`, `docs/slides/` |
+| `@jyybacpg` | Audio Pipeline, Modern TTS/Partial-Spoof Data, Features & 4-Model Training, Benchmarks & Report Ch.1/2/4 | `src/voxguard/data/`, `src/voxguard/features/`, `src/voxguard/models/`, `training/`, `experiments/`, `samples/` |
+| `@Aphrody-Dy` | Explainability Forensics, Unified Inference API, FastAPI Backend, Liquid Glass Demo UI, Report Ch.3/5, Packaging & Defense Slides | `src/voxguard/explain/`, `src/voxguard/inference/`, `backend/`, `web/`, `scripts/package_submission.sh`, `docs/slides/` |
+| `@Palind-Rome` | Project Coordinator, Architecture & Repository Maintainer | `docs/architecture.md`, `docs/api-contract.md`, CI/CD & Final Review |
 
 **Course Submission Compliance (Prof. Ying Shen)**:
 - Final Canvas archive (`ID_name_project.zip`) is built by `scripts/package_submission.sh`, which excludes internal Chinese workflow files (`AGENTS.md`, `CONTRIBUTING.md`, `docs/workflow.md`, `.github/`, `.agents/`, `.githooks/`) and runs an automated CJK character audit across all included code, docs, and UI assets to guarantee **100% English compliance**.
