@@ -58,8 +58,6 @@ def test_mfm_channel_competition():
 def test_registry_explicit_errors():
     with pytest.raises(ValueError, match="Unknown model"):
         build_model("invalid")
-    with pytest.raises(NotImplementedError, match="issue #9"):
-        build_model("xlsr_aasist")
     with pytest.raises(NotImplementedError, match="timeline"):
         build_model("rawnet2").gradcam_target_layer
 

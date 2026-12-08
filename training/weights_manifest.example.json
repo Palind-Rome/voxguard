@@ -1,0 +1,9 @@
+{
+  "status": "awaiting_gpu_training_and_publication",
+  "models": {
+    "mfcc_lcnn": {"url": null, "sha256": null},
+    "lfcc_lcnn": {"url": null, "sha256": null},
+    "rawnet2": {"url": null, "sha256": null},
+    "xlsr_aasist": {"url": null, "sha256": null}
+  }
+}

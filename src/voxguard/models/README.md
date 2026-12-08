@@ -66,3 +66,24 @@ error. Registry construction never downloads weights or returns simulated scores
   https://arxiv.org/abs/2011.01108
 - M. Ravanelli, Y. Bengio. *Speaker Recognition from Raw Waveform with SincNet*.
   SLT 2018. https://arxiv.org/abs/1808.00158
+# XLS-R graph detector
+
+`xlsr_aasist` uses the Hugging Face `facebook/wav2vec2-xls-r-300m` frontend
+from Babu et al. (Interspeech 2022), following the SSL anti-spoofing direction of
+Tak et al. (Odyssey 2022). Its compact graph head independently implements
+the heterogeneous graph principles introduced by Jung et al. (ICASSP 2022):
+type-specific spectral/temporal projections, pair-product edge attention,
+master nodes, gated graph pooling, two graph branches and maximum competition.
+The projected SSL channels form a latent axis; they have no physical Hz labels.
+
+This adaptation uses 128 projected channels, a configurable 2D convolutional
+encoder, a fixed latent/time node grid, LayerNorm and a five-part max/mean/master
+readout. Its architecture and state keys differ from the authors' reference code.
+Published AASIST performance numbers refer to their experiments; VoxGuard's
+accuracy is measured after training this implementation.
+
+References: [Jung et al.](https://arxiv.org/abs/2110.01200),
+[Tak et al.](https://www.isca-archive.org/odyssey_2022/tak22_odyssey.html),
+[Babu et al.](https://www.isca-archive.org/interspeech_2022/babu22_interspeech.html),
+[official SSL anti-spoofing implementation](https://github.com/TakHemlata/SSL_Anti-spoofing).
+

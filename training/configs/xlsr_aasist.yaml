@@ -1,0 +1,29 @@
+model_id: xlsr_aasist
+model_kwargs:
+  backbone_name: facebook/wav2vec2-xls-r-300m
+  revision: main
+  pretrained: true
+  freeze_backbone: false
+  freeze_feature_encoder: true
+  gradient_checkpointing: true
+  graph_dimension: 64
+  latent_bins: 16
+  temporal_bins: 50
+  dropout: 0.2
+data_dir: null
+output_dir: checkpoints/xlsr_aasist
+device: cuda
+amp_dtype: bf16
+seed: 42
+epochs: 30
+batch_size: 32
+workers: 4
+learning_rate: 0.0001
+backbone_learning_rate: 0.000005
+weight_decay: 0.0001
+patience: 6
+gradient_clip: 1.0
+gradient_accumulation: 1
+weighted_ce: true
+label_smoothing: 0.05
+debug_fraction: 1.0
