@@ -194,6 +194,11 @@ Read the [final PDF](docs/report/VoxGuard_Final_Report.pdf) or the
 both from the five chapter sources, install Pandoc and XeLaTeX and run
 `python docs/report/build_report.py`.
 
+For the five-minute defense, open the [PowerPoint deck](docs/slides/VoxGuard_Defense.pptx)
+or its [PDF edition](docs/slides/VoxGuard_Defense.pdf). The
+[presenter script](docs/slides/demo_script.md) includes the three speaking roles,
+the live controls and the rehearsal checklist.
+
 From a Git checkout with Bash, install the PDF audit dependency and create a
 local submission ZIP using your student ID and English or romanized name.
 The output directory is optional. Stage new deliverables before packaging.
