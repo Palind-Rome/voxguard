@@ -1,0 +1,21 @@
+[
+  { "name": "type:feature", "color": "1D76DB", "description": "新增系统核心功能、模型、可解释性或演示模块" },
+  { "name": "type:bug", "color": "D73A4A", "description": "修复可复现的代码、训练或演示缺陷" },
+  { "name": "type:task", "color": "5319E7", "description": "工程脚手架、基础设施、数据准备或联调打包任务" },
+  { "name": "type:docs", "color": "0075CA", "description": "架构契约、英文 README、全英文 Report 与答辩 PPT" },
+  { "name": "type:experiment", "color": "0E8A16", "description": "模型训练、跨库泛化、鲁棒性压测与指标可视化" },
+  { "name": "area:data", "color": "C5DEF5", "description": "音频预处理流水线、ASVspoof 2019 LA、In-the-Wild 与自制 TTS 数据集" },
+  { "name": "area:models", "color": "C5DEF5", "description": "MFCC/LFCC 特征与 LCNN / RawNet2 / Wav2Vec2-AASIST 训练与导出" },
+  { "name": "area:explain", "color": "C5DEF5", "description": "Grad-CAM 频谱热力图、滑动窗口风险时间轴与频段取证分析" },
+  { "name": "area:eval", "color": "C5DEF5", "description": "EER / min t-DCF / AUC-ROC 评测、失真压测与对比图表" },
+  { "name": "area:demo", "color": "C5DEF5", "description": "统一推理服务与交互式答辩 Demo 界面" },
+  { "name": "area:docs", "color": "C5DEF5", "description": "架构设计、API 契约、全英文报告、答辩 PPT 与洁净打包" },
+  { "name": "area:infra", "color": "C5DEF5", "description": "仓库底座、CI/CD、协作脚本与环境配置" },
+  { "name": "priority:p0", "color": "B60205", "description": "主干关键路径，阻塞下游任务" },
+  { "name": "priority:p1", "color": "D93F0B", "description": "核心模型、评测与答辩演示必需任务" },
+  { "name": "priority:p2", "color": "FBCA04", "description": "加分增强、界面打磨与收尾任务" },
+  { "name": "status:ready", "color": "0E8A16", "description": "前置依赖已完成，可立即领取开工" },
+  { "name": "status:in-progress", "color": "0052CC", "description": "负责人正在开发中" },
+  { "name": "status:blocked", "color": "B60205", "description": "等待前置 Issue 合并解锁" },
+  { "name": "agent:assisted", "color": "D4C5F9", "description": "由 AI Agent 协助开发的 PR" }
+]

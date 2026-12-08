@@ -1,0 +1,93 @@
+# VoxGuard
+
+> **VoxGuard: An Explainable Audio Deepfake Detection System Combining High-Frequency Acoustic Artifacts and Self-Supervised Speech Representations**
+
+[![CI](https://github.com/Palind-Rome/voxguard/actions/workflows/ci.yml/badge.svg)](https://github.com/Palind-Rome/voxguard/actions/workflows/ci.yml)
+
+---
+
+## Overview
+
+Modern neural text-to-speech (TTS) and voice cloning systems (e.g., CosyVoice, GPT-SoVITS, Edge-TTS) generate speech that is increasingly indistinguishable from bona fide human voices, posing severe risks to voice authentication and telecom security. **VoxGuard** is an end-to-end, explainable audio deepfake detection system designed to answer not only **"Is this audio fake?"**, but also **"Which frequency bands and time segments triggered the alarm, and how robust is the verdict under real-world channel distortions?"**
+
+### Key Capabilities
+
+1. **Progressive Four-Model Benchmark**:
+   - `MFCC + LCNN`: Traditional cepstral baseline.
+   - `LFCC + LCNN`: High-frequency linear filterbank baseline preserving 4–8 kHz vocoder artifacts.
+   - `RawNet2`: End-to-end raw-waveform architecture (`SincConv + ResBlock + GRU`).
+   - `Wav2Vec 2.0 (XLS-R 300M) / WavLM + AASIST`: Self-supervised front-end with spectro-temporal graph attention backend.
+2. **Cross-Corpus Generalization & Distortion Stress Testing**:
+   - In-domain evaluation on **ASVspoof 2019 LA** (`EER`, `min t-DCF`, `AUC-ROC`, latency in ms).
+   - Cross-corpus evaluation on **In-the-Wild Audio Deepfake** and a curated modern TTS/VC test set.
+   - Real-world channel robustness under MP3 64 kbps compression, 8 kHz telephony downsampling, and 10 dB / 20 dB additive background noise.
+3. **Visual Explainability & Interactive Defense Demo**:
+   - **Grad-CAM Spectrogram Heatmap** highlighting anomalous time-frequency regions (especially high-frequency vocoder artifacts).
+   - **Sliding-Window Risk Timeline** pinpointing partially spoofed segments within long utterances.
+   - Interactive web demo supporting file upload, live microphone recording, side-by-side model comparison, distortion stress testing, and curated Real vs. AI presets.
+
+---
+
+## Repository Structure
+
+```text
+voxguard/
+├── .agents/skills/voxguard-issue-workflow/  # AI Agent issue-driven workflow skill
+├── .githooks/                               # Conventional Commits hook
+├── .github/                                 # Issue/PR templates, labels, and path-filtered CI
+├── src/voxguard/
+│   ├── data/                                # 16 kHz mono 4 s audio loader & distortion transforms
+│   ├── features/                            # MFCC, LFCC (4-8 kHz linear), and STFT extractors
+│   ├── models/                              # LCNN, RawNet2, SSL + AASIST, and model registry
+│   ├── explain/                             # Grad-CAM heatmaps & sliding-window risk timeline
+│   └── inference/                           # Unified PyTorch/ONNX/Mock predictor & latency timer
+├── training/                                # Training configs, AMP FP16 trainer, ONNX exporter
+├── experiments/                             # EER / min t-DCF / AUC evaluation & plotting scripts
+├── backend/                                 # Inference & demo API server (live / mock modes)
+├── web/                                     # Interactive frontend demo (if decoupled UI is enabled)
+├── samples/                                 # Lightweight curated demo clips (Real vs. AI)
+├── tests/                                   # CPU-friendly pytest unit tests
+├── docs/                                    # Architecture, API contract, workflow, report & slides
+├── scripts/                                 # Workflow CLI and clean packaging scripts
+├── AGENTS.md                                # AI Agent collaboration guidelines
+├── CONTRIBUTING.md                          # Contributor onboarding guide
+├── Makefile                                 # Common dev, check, and workflow shortcuts
+└── pyproject.toml                           # Python packaging, Ruff, and PyTorch/pytest config
+```
+
+---
+
+## Quick Start
+
+### 1. Clone and Initialize Hooks
+
+```bash
+git clone https://github.com/Palind-Rome/voxguard.git
+cd voxguard
+make setup
+```
+
+### 2. Create Python Environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -e ".[dev]"
+```
+
+### 3. Run Local Checks
+
+```bash
+make check-docs
+make check-python
+```
+
+---
+
+## Team Collaboration
+
+- Team members: `@Palind-Rome`, `@jyybacpg`, `@Aphrody-Dy`
+- Onboarding & PR workflow: [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/workflow.md](docs/workflow.md)
+- AI Agent rules: [AGENTS.md](AGENTS.md) and [.agents/skills/voxguard-issue-workflow/SKILL.md](.agents/skills/voxguard-issue-workflow/SKILL.md)
+- Architecture & JSON contract: [docs/architecture.md](docs/architecture.md) and [docs/api-contract.md](docs/api-contract.md)

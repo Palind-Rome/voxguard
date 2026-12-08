@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE" | tr -d '\r')
+
+# Allow Git auto-generated Merge / Revert commits
+case "$FIRST_LINE" in
+  Merge\ *|Revert\ *)
+    exit 0
+    ;;
+esac
+
+# Lightweight Conventional Commits check: <type>(<optional-scope>): <subject>
+if ! printf '%s\n' "$FIRST_LINE" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|exp)(\([a-z0-9._/-]+\))?!?: .{1,100}$'; then
+  cat >&2 <<EOF
+[commit-msg] Commit message does not follow Conventional Commits:
+  Current first line: $FIRST_LINE
+
+  Valid examples:
+    feat(models): implement LFCC feature extractor and LCNN baseline
+    feat(explain): add Grad-CAM spectrogram overlay and sliding-window timeline
+    exp(eval): benchmark cross-corpus EER on In-the-Wild and modern TTS
+    docs(report): draft Architecture & Functionality chapter
+
+  Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, exp
+EOF
+  exit 1
+fi

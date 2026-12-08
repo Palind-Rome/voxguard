@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.filter.outputs.docs }}
+      python: ${{ steps.filter.outputs.python }}
+      web: ${{ steps.filter.outputs.web }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            docs:
+              - '**.md'
+              - 'docs/**'
+              - '.github/**'
+              - '.agents/**'
+            python:
+              - 'src/**'
+              - 'training/**'
+              - 'backend/**'
+              - 'app/**'
+              - 'experiments/**'
+              - 'tests/**'
+              - 'pyproject.toml'
+              - 'requirements*.txt'
+            web:
+              - 'web/**'
+            infra:
+              - 'scripts/**'
+              - '.githooks/**'
+              - 'Makefile'
+
+  docs:
+    name: Docs & Workflow Check
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON and shell scripts
+        run: |
+          python3 -c "import json; json.load(open('.github/labels.json'))"
+          bash -n .githooks/commit-msg
+          find scripts -name '*.sh' -exec bash -n {} +
+      - name: Validate Node workflow script syntax
+        run: node --check scripts/workflow.mjs
+
+  python:
+    name: Python Lint & Tests
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff pytest
+          if [ -f requirements-ci.txt ]; then
+            pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-ci.txt
+          fi
+          if [ -f pyproject.toml ] && [ -d src/voxguard ]; then
+            pip install --no-deps -e .
+          fi
+      - name: Ruff lint
+        run: ruff check .
+      - name: Run unit tests
+        run: |
+          if [ -d tests ] && [ -n "$(find tests -name 'test_*.py' -print -quit)" ]; then
+            pytest -q
+          fi
+
+  web:
+    name: Web Demo Frontend
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install, Typecheck & Build
+        run: |
+          if [ -f package.json ]; then
+            if [ -f package-lock.json ]; then
+              npm ci --no-audit
+            else
+              npm install --no-audit
+            fi
+            npm run check --if-present
+            npm run build --if-present
+          fi
+
+  ci-pass:
+    name: CI Summary
+    if: always()
+    needs: [changes, docs, python, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all executed jobs succeeded
+        run: |
+          for r in \
+            "${{ needs.changes.result }}" \
+            "${{ needs.docs.result }}" \
+            "${{ needs.python.result }}" \
+            "${{ needs.web.result }}"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "CI failed: job result was $r"
+              exit 1
+            fi
+          done
+          echo "All relevant CI checks passed! You may self-merge to main."
